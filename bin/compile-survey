@@ -1,0 +1,22 @@
+#!/bin/bash
+# Compile every Ruby file of the Rails frameworks with PicoRuby's mrbc and
+# report which files the compiler rejects and why.
+#   bin/compile-survey                 # all frameworks
+#   bin/compile-survey activesupport   # one framework
+set -u
+PICORUBY_ROOT=${PICORUBY_ROOT:-/Users/a_matsuda/src/github.com/picoruby/picoruby}
+MRBC=${MRBC:-$PICORUBY_ROOT/build/host/bin/mrbc}
+RAILS=${RAILS:-/Users/a_matsuda/src/github.com/rails/rails}
+OUT=${OUT:-$(mktemp -d -t compile-survey)}
+FRAMEWORKS=${*:-activesupport activemodel activerecord actionpack actionview activejob railties actionmailer actioncable activestorage actiontext actionmailbox}
+for g in $FRAMEWORKS; do
+  ok=0; ng=0; : > "$OUT/$g.err"
+  while IFS= read -r f; do
+    if timeout 20 "$MRBC" -o /dev/null "$f" >/dev/null 2>>"$OUT/$g.err"; then ok=$((ok+1)); else ng=$((ng+1)); echo "## $f" >> "$OUT/$g.err"; fi
+  done < <(find "$RAILS/$g/lib" -name "*.rb")
+  printf "%-14s OK: %4d   FAILED: %4d\n" "$g" "$ok" "$ng"
+done
+echo "== distinct error kinds =="
+cat "$OUT"/*.err | grep -v "^##" | sed -E "s/^[^:]+:[0-9]+(:[0-9]+)?: //" | sort | uniq -c | sort -rn | head
+echo "== failing files (details in $OUT) =="
+grep -h "^##" "$OUT"/*.err | sed "s|## $RAILS/||"
