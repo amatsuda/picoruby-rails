@@ -38,3 +38,65 @@ class File
     define_singleton_method(m) { |path| File.open(path) { |f| f.__send__(m) } }
   end
 end
+
+# Reads that CRuby returns as ASCII-8BIT: read(length), sysread and pread
+# in any mode, and every read in binary mode. mruby-io returned UTF-8, so
+# tzinfo's read(8) of a zoneinfo file could come back 7 characters long
+# and the zone was dropped (rails time:zones:all). Loaded only while the
+# build has the bug.
+module PicoRubyOnRails
+  module IOBinaryReads
+    def read(*args)
+      s = super
+      s && (binmode? || (!args.empty? && !args[0].nil?)) ? s.b : s
+    end
+
+    def sysread(*args)
+      s = super
+      s && s.b
+    end
+
+    def pread(*args)
+      s = super
+      s && s.b
+    end
+
+    def gets(*args)
+      s = super
+      s && binmode? ? s.b : s
+    end
+
+    def readline(*args)
+      s = super
+      binmode? ? s.b : s
+    end
+
+    def readlines(*args)
+      lines = super
+      return lines unless binmode?
+      i = 0
+      n = lines.size
+      while i < n
+        lines[i] = lines[i].b
+        i += 1
+      end
+      lines
+    end
+
+    def getc
+      return super unless binmode?
+      b = getbyte
+      b && b.chr.b
+    end
+  end
+
+  def self.__io_reads_utf8?
+    r, w = IO.pipe
+    w.write("é")
+    w.close
+    r.read(2).length != 2
+  ensure
+    r.close if r && !r.closed?
+  end
+end
+IO.prepend(PicoRubyOnRails::IOBinaryReads) if PicoRubyOnRails.__io_reads_utf8?
