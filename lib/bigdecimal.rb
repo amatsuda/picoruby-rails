@@ -6,7 +6,6 @@
 # division gives, so results can differ in the last digits. NaN and the
 # infinities are represented with a flag and support comparison, sign and
 # predicates only.
-require "picoruby_on_rails/rational"
 
 class BigDecimal < Numeric
   include Comparable

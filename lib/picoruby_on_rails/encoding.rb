@@ -5,10 +5,8 @@
 # other encodings (Active Support's transliterate lists US_ASCII and GB18030)
 # gets the name String here. Candidate for mruby-encoding: Encoding::US_ASCII
 # at least, as every String of ASCII bytes is also US-ASCII.
-unless Encoding.const_defined?(:US_ASCII)
-  Encoding.const_set(:US_ASCII, "US-ASCII".freeze)
-  Encoding.const_set(:ASCII, Encoding::US_ASCII)
-end
+Encoding.const_set(:US_ASCII, "US-ASCII".freeze) unless Encoding.const_defined?(:US_ASCII)
+Encoding.const_set(:ASCII, Encoding::US_ASCII) unless Encoding.const_defined?(:ASCII)
 # the version of CRuby's unicode_normalize tables on the load path
 Encoding.const_set(:UNICODE_VERSION, "17.0.0".freeze) unless Encoding.const_defined?(:UNICODE_VERSION)
 unless Encoding.respond_to?(:__por_names)
@@ -61,23 +59,6 @@ unless Object.const_defined?(:EncodingError)
   Encoding.const_set(:ConverterNotFoundError, Class.new(EncodingError))
   Encoding.const_set(:InvalidByteSequenceError, Class.new(EncodingError))
   Encoding.const_set(:UndefinedConversionError, Class.new(EncodingError))
-end
-
-# String#force_encoding("US-ASCII") raises in mruby-encoding; CRuby reads
-# such a string a byte at a time, so it is taken as ASCII-8BIT. Sent
-# upstream (mruby/mruby, force-encoding-us-ascii).
-unless ("".dup.force_encoding("US-ASCII") rescue false)
-  class String
-    alias __por_force_encoding force_encoding
-
-    def force_encoding(enc)
-      name = enc.to_s
-      if name.casecmp?("US-ASCII") || name.casecmp?("ASCII")
-        return __por_force_encoding(Encoding::ASCII_8BIT)
-      end
-      __por_force_encoding(enc)
-    end
-  end
 end
 
 # String#encode and #encode! between the two encodings mruby has, and

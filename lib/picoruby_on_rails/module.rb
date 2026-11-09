@@ -4,8 +4,6 @@ class Module
   def private_constant(*); end unless method_defined?(:private_constant)
   def public_constant(*); end unless method_defined?(:public_constant)
   def ruby2_keywords(*); end unless method_defined?(:ruby2_keywords)
-  def private_class_method(*); end unless method_defined?(:private_class_method)
-  def public_class_method(*); end unless method_defined?(:public_class_method)
   def deprecate_constant(*); end unless method_defined?(:deprecate_constant)
 end
 

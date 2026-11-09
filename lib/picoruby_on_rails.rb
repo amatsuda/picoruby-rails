@@ -39,15 +39,10 @@ require "picoruby_on_rails/kernel"
 require "picoruby_on_rails/caller_locations"
 require "picoruby_on_rails/module"
 require "picoruby_on_rails/symbol"
-require "picoruby_on_rails/module_compare"
-require "picoruby_on_rails/file"
 require "picoruby_on_rails/toplevel_binding" unless Object.const_defined?(:TOPLEVEL_BINDING)
 require "picoruby_on_rails/warning" unless Object.const_defined?(:Warning)
 require "picoruby_on_rails/encoding"
 require "picoruby_on_rails/weak_map"
-require "picoruby_on_rails/method_reflection"
-require "picoruby_on_rails/time"
-require "picoruby_on_rails/rational"
 require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/dir"
 require "picoruby_on_rails/fnmatch"
@@ -56,9 +51,6 @@ require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.resp
 require "picoruby_on_rails/file_test" if Object.const_defined?(:File) && File.const_defined?(:Stat)
 require "picoruby_on_rails/file_path"
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
-require "picoruby_on_rails/conversions" unless (Integer("x", exception: false) rescue true).nil?
-# include must call append_features for ActiveSupport::Concern to work
-require "picoruby_on_rails/module_hooks" unless (Module.new { def self.append_features(b); $__por_af = true; super; end }.then { |m| Class.new { include m } }; $__por_af)
 # Only shim what the build really lacks, so a PicoRuby that gains a feature
 # keeps its own implementation.
 # Threads run on mruby-task where the build has it (the host VM does);
@@ -67,18 +59,12 @@ unless Object.const_defined?(:Mutex)
   require Object.const_defined?(:Task) && Task.respond_to?(:current) ? "picoruby_on_rails/thread" : "picoruby_on_rails/thread_sync"
 end
 require "picoruby_on_rails/set" unless Object.const_defined?(:Set)
-require "picoruby_on_rails/set_ext"
 require "picoruby_on_rails/try_convert"
 require "picoruby_on_rails/env" unless ENV.respond_to?(:to_h)
-require "picoruby_on_rails/string"
 require "picoruby_on_rails/random" if Object.const_defined?(:Random)
 require "picoruby_on_rails/fiber_storage" if Object.const_defined?(:Fiber)
-require "picoruby_on_rails/const_get" unless (Object.const_get(:Object, false) rescue false)
-require "picoruby_on_rails/set_copy" if (Set.new.dup.add(1) rescue true) == true
 require(Thread.respond_to?(:__por_set_main) ? "picoruby_on_rails/monitor" : "picoruby_on_rails/monitor_sync") unless Object.const_defined?(:Monitor)
-require "picoruby_on_rails/class_eval" unless (Module.new.class_eval("1") rescue false)
 require "picoruby_on_rails/autoload" unless Module.method_defined?(:autoload)
-require "picoruby_on_rails/process" unless Object.const_defined?(:Process)
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.

@@ -60,15 +60,6 @@ module Kernel
     end
   end
 
-  # No catch/throw without mruby-catch; this placeholder does not unwind.
-  # mruby-catch defines catch as a private module function, which
-  # method_defined? does not see.
-  unless method_defined?(:catch) || private_method_defined?(:catch)
-    def catch(tag = Object.new)
-      yield tag
-    end
-  end
-
   # at_exit: PicoRuby has none. The hooks are kept here, and bin/por runs
   # them when the program is over (PicoRubyOnRails.run_at_exit), as CRuby
   # does: minitest runs the tests from one.
