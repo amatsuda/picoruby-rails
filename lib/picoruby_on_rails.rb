@@ -36,3 +36,4 @@ if ENV["POR_TRACE"]
 end
 
 require "picoruby_on_rails/kernel"
+require "picoruby_on_rails/caller_locations"
