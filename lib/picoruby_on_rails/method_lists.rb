@@ -6,8 +6,8 @@
 # so the public_task overrides of `rails new` were "Could not find
 # command". The *_method_defined? predicates already take the nearest
 # definition; the lists keep the names they confirm. Sent to mruby as
-# "mruby-metaprog: the nearest definition decides a method list";
-# loaded only while the build has the bug.
+# "mruby-metaprog: the nearest definition decides a method list"
+# (mruby/mruby#7774); loaded only while the build has the bug.
 module PicoRubyOnRails
   module MethodLists
     # names of list that the predicate holds for on mod

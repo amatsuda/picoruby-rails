@@ -30,7 +30,7 @@ end
 # IO.open and File.open pass keywords on to new: mruby-io handed new the
 # arguments alone, so File.open(path, mode, perm: 0600), as Tempfile does
 # it, took the Hash for the permission. Sent to mruby as "mruby-io: IO.open
-# passes keywords on to new"; loaded only while the build has the bug.
+# passes keywords on to new" (mruby/mruby#7775); loaded only while the build has the bug.
 class IO
   needs_patch = begin
     File.open("/dev/null", "r", binmode: true) {}
@@ -57,7 +57,7 @@ end
 
 # File.new with perm:, in place of the positional permission, as in
 # CRuby; mruby-io ignored it. Sent to mruby as "mruby-io: File.new takes
-# perm:"; loaded only while the build ignores it.
+# perm:" (mruby/mruby#7776); loaded only while the build ignores it.
 class File
   needs_patch = begin
     File.new("/dev/null", "r", 0644, perm: 0600).close

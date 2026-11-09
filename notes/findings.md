@@ -613,7 +613,7 @@ server and generate work through it. Rails' own help text still says
   (mruby-metaprog): private_methods kept a name an ancestor had private
   although the class redefined it public (Thor's public_task), and
   public_methods the other way round. Fix on mruby branch
-  method-list-visibility (the nearest definition decides); shim
+  method-list-visibility (the nearest definition decides), mruby/mruby#7774; shim
   lib/picoruby_on_rails/method_lists.rb meanwhile.
 - titleize's `/\b(?<!\w['’`()])\p{Lower}/`: picoruby-regexp had no \p{}.
   **PicoRuby** fix: character properties of the POSIX class names, ASCII
@@ -647,8 +647,8 @@ debug/brakeman/rubocop group (only for RUBY_ENGINE "ruby"). Walls:
 - Dir::Tmpname (Tempfile): lib/tmpdir.rb now loads CRuby's tmpdir.rb
   where File::Stat exists.
 - File.open(path, mode, perm: 0600): **PicoRuby** (mruby-io) twice: IO.open
-  dropped the keywords (mruby branch io-open-keywords), and File.new
-  ignored perm: (branch file-new-perm). Shims in file.rb.
+  dropped the keywords (mruby/mruby#7775), and File.new
+  ignored perm: (mruby/mruby#7776). Shims in file.rb.
 - Pathname.new(file): File#to_path missing. Shim in file.rb; candidate for
   mruby-io.
 
