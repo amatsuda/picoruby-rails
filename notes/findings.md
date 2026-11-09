@@ -663,7 +663,8 @@ the positional permission); picoruby's submodule is bumped (rails-compat
 keywords and File.new perm: in file.rb. All smokes, scaffold (same files
 as CRuby), scaffold CRUD over prails server with Ctrl-C, and prails new
 (the same 11 engine-specific differences from CRuby) pass without them.
-File#to_path stays shimmed until mruby/mruby#7777 merges.
+File#to_path stayed shimmed until mruby/mruby#7777 merged; the bump to
+deef377d0 (rails-compat) brought it in and the shim is gone.
 
 ## 2026-11-09: booting `prails new --minimal`
 
@@ -680,8 +681,7 @@ order:
   bin/por's load path.
 - `paths.sort_by!.with_index { }` in Propshaft: **mruby**, Array#sort_by!
   without a block raised TypeError instead of returning an Enumerator.
-  Shim lib/picoruby_on_rails/array.rb; fix on the mruby branch
-  sort-by-bang-enumerator (not sent yet).
+  Shim lib/picoruby_on_rails/array.rb; sent as mruby/mruby#7778.
 - Regexp.quote (Rake): **PicoRuby**, picoruby-regexp had escape only.
   Fixed on rails-compat.
 - TOPLEVEL_BINDING (ERB#result, so database.yml; also `rails runner`):
