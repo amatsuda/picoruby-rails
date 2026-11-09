@@ -26,3 +26,23 @@ class File
     end
   end
 end
+
+# IO.readlines (and so File.readlines): mruby-io had IO#readlines only.
+# Rails' `notes` reads each source file with it. Defined only where the
+# build lacks it.
+unless IO.respond_to?(:readlines)
+  class IO
+    def self.readlines(path, *args, chomp: false, mode: "r")
+      lines = File.open(path, mode) { |f| f.readlines(*args) }
+      return lines unless chomp
+      sep = args[0]
+      i = 0
+      n = lines.size
+      while i < n
+        lines[i] = sep.is_a?(String) ? lines[i].chomp(sep) : lines[i].chomp
+        i += 1
+      end
+      lines
+    end
+  end
+end
