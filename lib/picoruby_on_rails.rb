@@ -56,3 +56,10 @@ require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 require "picoruby_on_rails/conversions" unless (Integer("x", exception: false) rescue true).nil?
 # include must call append_features for ActiveSupport::Concern to work
 require "picoruby_on_rails/module_hooks" unless (Module.new { def self.append_features(b); $__por_af = true; super; end }.then { |m| Class.new { include m } }; $__por_af)
+# Only shim what the build really lacks, so a PicoRuby that gains a feature
+# keeps its own implementation.
+# Threads run on mruby-task where the build has it (the host VM does);
+# without it they run their block at once
+unless Object.const_defined?(:Mutex)
+  require Object.const_defined?(:Task) && Task.respond_to?(:current) ? "picoruby_on_rails/thread" : "picoruby_on_rails/thread_sync"
+end
