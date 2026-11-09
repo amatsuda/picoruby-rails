@@ -1,0 +1,36 @@
+# PicoRuby on Rails: compatibility shims that let CRuby libraries load on PicoRuby.
+#
+# Each file under picoruby_on_rails/ fills in one CRuby core or stdlib feature
+# that PicoRuby lacks. Anything that turns out to be a genuine PicoRuby bug is
+# fixed in PicoRuby instead and the shim is removed; see notes/findings.md.
+module PicoRubyOnRails
+  VERSION = "0.0.1"
+
+  # Run a block and print a CRuby-style error report instead of PicoRuby's.
+  def self.try
+    yield
+    puts "LOADED"
+  rescue Exception => e
+    puts "ERR #{e.class}: #{e.message}"
+    bt = e.backtrace
+    i = 0
+    while bt && i < 8 && i < bt.size
+      puts "  from #{bt[i]}"
+      i += 1
+    end
+  end
+end
+
+# POR_TRACE=1 prints every require with a timestamp, to locate hangs.
+if ENV["POR_TRACE"]
+  module Kernel
+    alias __por_require require
+    def require(name)
+      t = Time.now.to_f
+      $stderr.puts "require> #{name}"
+      r = __por_require(name)
+      $stderr.puts "require< #{name} (#{((Time.now.to_f - t) * 1000).round}ms)"
+      r
+    end
+  end
+end

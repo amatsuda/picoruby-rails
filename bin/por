@@ -1,0 +1,34 @@
+#!/bin/bash
+# Run a Ruby file or a `require` target under PicoRuby with the Rails shims loaded.
+#   bin/por active_support/core_ext/object/blank      # require it
+#   bin/por path/to/script.rb                          # run a script (any file)
+#   PICORUBY=/path/to/picoruby RAILS=/path/to/rails bin/por ...
+set -u
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+PICORUBY=${PICORUBY:-/Users/a_matsuda/src/github.com/picoruby/picoruby/bin/picoruby}
+RAILS=${RAILS:-/Users/a_matsuda/src/github.com/rails/rails}
+GEMS=${GEMS:-$(gem env gemdir)/gems}
+TARGET=${1:?target}; shift || true
+TMP=$(mktemp -t por.XXXXXX.rb)
+{
+  # in place, as CRuby would have it; $: names the same Array
+  echo "\$LOAD_PATH.concat ["
+  echo "  \"$HERE/lib\","
+  for d in activesupport activemodel activerecord actionpack actionview activejob railties; do echo "  \"$RAILS/$d/lib\","; done
+  for g in rack-3.2.8/lib rack-session-2.1.2/lib rack-test-2.3.0/lib concurrent-ruby-1.3.8/lib/concurrent-ruby i18n-1.14.8/lib tzinfo-2.0.6/lib zeitwerk-2.7.3/lib logger-1.7.0/lib securerandom-0.4.1/lib base64-0.3.0/lib drb-2.2.3/lib benchmark-0.5.0/lib uri-1.0.3/lib minitest-6.0.6/lib connection_pool-3.0.2/lib cgi-0.5.2/lib erubi-1.13.1/lib builder-3.3.0/lib tsort-0.2.0/lib thor-1.5.0/lib rackup-2.3.1/lib; do echo "  \"$GEMS/$g\","; done
+  # CRuby's own pure-Ruby stdlib (erb, pathname, weakref, forwardable, ...)
+  # comes last; a file there that needs a C extension fails only when required.
+  echo "  \"${RUBYLIBDIR:-$(ruby -e 'puts RbConfig::CONFIG["rubylibdir"]')}\","
+  echo "]"
+  echo 'require "picoruby_on_rails"'
+  # a file (script.rb, an app's bin/rails) runs; anything else is required
+  if [ -f "$TARGET" ]; then
+    echo "\$0 = \"$TARGET\""
+    echo "load \"$(cd "$(dirname "$TARGET")" && pwd)/$(basename "$TARGET")\""
+  else
+    echo "PicoRubyOnRails.try { require \"$TARGET\" }"
+  fi
+} > "$TMP"
+# Rails needs far more than the 6.25 MB heap the host tool builds in.
+export PICORUBY_HEAP_SIZE=${PICORUBY_HEAP_SIZE:-1048576}
+exec "$PICORUBY" "$TMP" "$@"
