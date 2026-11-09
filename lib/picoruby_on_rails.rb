@@ -114,6 +114,14 @@ module PicoRubyOnRails
   BUILTIN_CONSTANTS = {}
   BUILTIN_CONSTANTS["drb"] = :DRb if Object.const_defined?(:DRb)
 
+  # Files that cannot load on this build, required by code that does
+  # without them elsewhere: drb/unix needs UNIX sockets, which PicoRuby
+  # lacks; Active Support's test parallelization requires it except on
+  # Windows, and uses it only to run tests in parallel (over fork).
+  # `require` answers false for these, as on a platform that skips them.
+  UNAVAILABLE = {}
+  UNAVAILABLE["drb/unix"] = true unless Object.const_defined?(:UNIXServer)
+
   def self.drop_builtin_constant(name)
     lib = name.split("/").first
     const = BUILTIN_CONSTANTS.delete(lib)
@@ -132,6 +140,7 @@ module Kernel
   end
 
   def __por_require_with_patches(name)
+    return false if PicoRubyOnRails::UNAVAILABLE[name]
     PicoRubyOnRails.drop_builtin_constant(name) unless PicoRubyOnRails::BUILTIN_CONSTANTS.empty?
     if PicoRubyOnRails::PREFER_FILE.include?(name)
       # a built-in gem may already count as required; the file loads once
