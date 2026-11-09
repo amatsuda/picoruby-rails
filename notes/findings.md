@@ -601,3 +601,24 @@ Walls:
   part them; CRuby forbids that assignment anyway, so bin/por and the
   picotest runner (e35aebeb) now change the load path in place.
 - `rails runner 'code'` stops at TOPLEVEL_BINDING (not defined). Open.
+
+## 2026-11-09: prails, and `prails new`
+
+bin/rails is now bin/prails. -v, help (in and out of an app), about,
+server and generate work through it. Rails' own help text still says
+`rails` (the USAGE files and `self.bin = "rails"` are fixed strings).
+
+`prails new APP --skip-bundle --skip-git` walls, in order:
+- Thor: `Could not find command "report_implied_options"`. **PicoRuby**
+  (mruby-metaprog): private_methods kept a name an ancestor had private
+  although the class redefined it public (Thor's public_task), and
+  public_methods the other way round. Fix on mruby branch
+  method-list-visibility (the nearest definition decides); shim
+  lib/picoruby_on_rails/method_lists.rb meanwhile.
+- titleize's `/\b(?<!\w['’`()])\p{Lower}/`: picoruby-regexp had no \p{}.
+  **PicoRuby** fix: character properties of the POSIX class names, ASCII
+  as those classes are (rails-compat 338de7a7).
+- `chmod "bin", 0755` → FileUtils.chmod_R → File.lstat: the build has no
+  File.stat, File.lstat or File::Stat (nor File.mtime, File.readable?
+  and friends). Open: needs a C File::Stat (mruby keeps it out of
+  mruby-io; mruby-file-stat is a third-party gem).
