@@ -51,6 +51,7 @@ require "picoruby_on_rails/dir"
 require "picoruby_on_rails/fnmatch"
 require "picoruby_on_rails/io_class"
 require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.respond_to?(:popen)
+require "picoruby_on_rails/file_test" if Object.const_defined?(:File) && File.const_defined?(:Stat)
 require "picoruby_on_rails/file_path"
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 require "picoruby_on_rails/conversions" unless (Integer("x", exception: false) rescue true).nil?
