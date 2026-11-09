@@ -66,3 +66,4 @@ end
 require "picoruby_on_rails/set" unless Object.const_defined?(:Set)
 require "picoruby_on_rails/set_ext"
 require "picoruby_on_rails/try_convert"
+require "picoruby_on_rails/env" unless ENV.respond_to?(:to_h)
