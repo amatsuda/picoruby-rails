@@ -84,6 +84,15 @@ module PicoRubyOnRails
     # "gem/file" => "picoruby_on_rails/patches/name"
     "concurrent/utility/engine" => "picoruby_on_rails/patches/concurrent_engine",
   }
+
+  # Built-in PicoRuby gems that share a name with a CRuby library on
+  # $LOAD_PATH but not its API. `require` takes the file for these instead
+  # of the built-in: picoruby-logger's Logger has no Formatter, Severity,
+  # #add or #formatter=, which Rails and the logger gem's own subclasses use.
+  # picoruby-uri has URI.parse but no URI::DEFAULT_PARSER, URI::RFC2396_Parser
+  # or the generic URI classes Rack and Action Dispatch use.
+  PREFER_FILE = ["logger", "yaml", "psych", "uri"]
+  PREFERRED_LOADED = {}
 end
 module Kernel
   alias __por_require_before_patches require
@@ -97,7 +106,18 @@ module Kernel
   end
 
   def __por_require_with_patches(name)
-    r = __por_require_before_patches(name)
+    if PicoRubyOnRails::PREFER_FILE.include?(name)
+      # a built-in gem may already count as required; the file loads once
+      if PicoRubyOnRails::PREFERRED_LOADED[name]
+        r = false
+      else
+        PicoRubyOnRails::PREFERRED_LOADED[name] = true
+        $LOADED_FEATURES << name unless $LOADED_FEATURES.include?(name)
+        r = respond_to?(:__require_file, true) ? __require_file(name) : require_file(name)
+      end
+    else
+      r = __por_require_before_patches(name)
+    end
     # A patch applies once, after the library is in, whether this require
     # loaded it or a built-in gem had it from the start (socket).
     # require_relative hands require an absolute path, so match by suffix.
