@@ -1,0 +1,10 @@
+#!/bin/bash
+# Run a script under CRuby with the same Rails checkout bin/por uses, to get
+# the expected values a smoke script compares PicoRuby's against.
+set -u
+RAILS=${RAILS:-/Users/a_matsuda/src/github.com/rails/rails}
+args=()
+for d in activesupport activemodel activerecord actionpack actionview activejob railties; do
+  args+=(-I "$RAILS/$d/lib")
+done
+exec ruby "${args[@]}" "$@"
