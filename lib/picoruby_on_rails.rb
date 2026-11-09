@@ -50,3 +50,4 @@ require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/dir"
 require "picoruby_on_rails/fnmatch"
 require "picoruby_on_rails/io_class"
+require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.respond_to?(:popen)
