@@ -26,3 +26,31 @@ class File
     end
   end
 end
+
+# IO.open and File.open pass keywords on to new: mruby-io handed new the
+# arguments alone, so File.open(path, mode, perm: 0600), as Tempfile does
+# it, took the Hash for the permission. Sent to mruby as "mruby-io: IO.open
+# passes keywords on to new"; loaded only while the build has the bug.
+class IO
+  needs_patch = begin
+    File.open("/dev/null", "r", binmode: true) {}
+    false
+  rescue TypeError
+    true
+  end
+
+  if needs_patch
+    def self.open(*args, **opts, &block)
+      io = opts.empty? ? new(*args) : new(*args, **opts)
+      return io unless block
+      begin
+        yield io
+      ensure
+        begin
+          io.close unless io.closed?
+        rescue StandardError
+        end
+      end
+    end
+  end
+end
