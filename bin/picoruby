@@ -1,0 +1,6 @@
+#!/bin/bash
+# `picoruby` for what a program under bin/por starts: a generated app's
+# binstubs say `#!/usr/bin/env picoruby`, and Rails runs bin/rails again
+# (rails test prepares the test database that way). bin/por puts this
+# directory first on PATH, so they run with the shims, as bin/por does.
+exec "$(dirname "$0")/por" "$@"

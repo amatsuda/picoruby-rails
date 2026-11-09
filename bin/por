@@ -40,4 +40,6 @@ TMP=$(mktemp -t por.XXXXXX.rb)
 } > "$TMP"
 # Rails needs far more than the 6.25 MB heap the host tool builds in.
 export PICORUBY_HEAP_SIZE=${PICORUBY_HEAP_SIZE:-1048576}
+# what this program starts finds bin/picoruby as `picoruby`
+export PATH="$HERE/bin:$PATH"
 exec "$PICORUBY" "$TMP" "$@"
