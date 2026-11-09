@@ -69,3 +69,4 @@ require "picoruby_on_rails/try_convert"
 require "picoruby_on_rails/env" unless ENV.respond_to?(:to_h)
 require "picoruby_on_rails/string"
 require "picoruby_on_rails/random" if Object.const_defined?(:Random)
+require "picoruby_on_rails/fiber_storage" if Object.const_defined?(:Fiber)
