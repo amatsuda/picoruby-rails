@@ -758,3 +758,14 @@ CRuby (app path and timestamps aside); secret is random. Walls:
   case for autoload in PicoRuby itself.
 - Fixed in the autoload shim: a require that raised still loaded the
   autoloads it had defined, and their errors hid the real one.
+
+## 2026-11-10: mruby bumped to 5d3e05e4d
+
+mruby/mruby#7778-#7783 merged (plus Matz's follow-ups: File.utime reads a
+Time in Ruby and floors a Float; a buffer given to a read by length keeps
+its encoding); picoruby's submodule is bumped (rails-compat 257e1918).
+Removed the shims they replace: array.rb (sort_by!), String#scrub! in
+string.rb, IO.readlines and File.utime in file.rb, and IOBinaryReads in
+io_class.rb. All nine smokes pass without them, and the 32 subcommands
+print what they did before: notes, time:zones:all, dev:cache and restart
+the same as CRuby.

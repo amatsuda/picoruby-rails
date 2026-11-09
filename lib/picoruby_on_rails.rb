@@ -43,7 +43,6 @@ require "picoruby_on_rails/module_compare"
 require "picoruby_on_rails/file"
 require "picoruby_on_rails/toplevel_binding" unless Object.const_defined?(:TOPLEVEL_BINDING)
 require "picoruby_on_rails/warning" unless Object.const_defined?(:Warning)
-require "picoruby_on_rails/array" unless (Enumerator === [].sort_by! rescue false)
 require "picoruby_on_rails/encoding"
 require "picoruby_on_rails/weak_map"
 require "picoruby_on_rails/method_reflection"
