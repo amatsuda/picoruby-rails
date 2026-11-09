@@ -85,6 +85,7 @@ module PicoRubyOnRails
     "concurrent/utility/engine" => "picoruby_on_rails/patches/concurrent_engine",
     "socket" => "picoruby_on_rails/patches/socket",
     "sqlite3" => "picoruby_on_rails/patches/sqlite3",
+    "action_view/helpers/capture_helper" => "picoruby_on_rails/patches/capture_helper",
   }
 
   # Built-in PicoRuby gems that share a name with a CRuby library on
