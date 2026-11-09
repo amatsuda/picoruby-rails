@@ -1,0 +1,5 @@
+# PicoRuby's host build opens only in-memory SQLite databases (no VFS), so
+# the data lasts as long as the server; bin/serve loads db/schema.rb.
+development:
+  adapter: sqlite3
+  database: ":memory:"

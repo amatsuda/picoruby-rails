@@ -1,0 +1,5 @@
+examples/blog/log/*
+!examples/blog/log/.keep
+examples/blog/tmp/
+examples/blog/storage/*
+!examples/blog/storage/.keep
