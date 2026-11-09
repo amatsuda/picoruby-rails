@@ -20,17 +20,17 @@ bin/compile-survey activesupport  # compile every .rb of a framework with mrbc
 bin/serve examples/blog           # serve a Rails app over HTTP: http://127.0.0.1:3000
 bin/serve path/to/app 8080        # any directory with a config.ru, on another port
 POR_RAISE=1 bin/serve examples/blog  # exceptions to the server log instead of the 500 page
-bin/rails -v                      # the rails command, run on PicoRuby
-(cd examples/blog && ../../bin/rails server)        # the same app through `rails server`
-(cd examples/blog && ../../bin/rails g scaffold Comment body:text)
+bin/prails -v                     # prails: the rails command, run on PicoRuby
+(cd examples/blog && ../../bin/prails server)       # the same app through `rails server`
+(cd examples/blog && ../../bin/prails g scaffold Comment body:text)
 ```
 
 `examples/blog` is a small app laid out as `rails new` would: posts you can create,
-validate and delete through a form. `bin/rails` here is the `rails` command the rails gem
+validate and delete through a form. `bin/prails` is the `rails` command the rails gem
 installs, run on PicoRuby through `bin/por`: as on CRuby, inside an app (or any directory
 under one) it runs the app's own `bin/rails`, a stock binstub, in the same process
 (`patches/app_loader.rb`; Rails would exec a new Ruby). Put this `bin/` on `PATH` to type
-`rails server` (and `-p PORT`, `-b HOST`). Running the app's `bin/rails` directly uses
+`prails server` (and `-p PORT`, `-b HOST`). Running the app's `bin/rails` directly uses
 CRuby. Rackup's default handler is the PicoRuby one (`lib/rackup/handler/picoruby.rb`, made the default by
 `patches/rackup_handler.rb`). The host build opens only in-memory SQLite databases, so
 `config/environment.rb` loads `db/schema.rb` at boot and the data lasts as long as the
