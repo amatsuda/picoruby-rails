@@ -1,3 +1,44 @@
+module PicoRubyOnRails
+  # the blocks Kernel#at_exit was given, run last first
+  AT_EXIT = []
+
+  # Runs the at_exit hooks once the program is over, `error` being what
+  # ended it (nil, a SystemExit, or what was raised), and answers what
+  # ends the process now: a hook may register more hooks, which run in
+  # turn, and its `exit` sets the status. An error in a hook is reported
+  # there, the rest still run, and the answer is then false: exit 1,
+  # nothing left to report.
+  def self.run_at_exit(error)
+    hooks = AT_EXIT
+    while (hook = hooks.pop)
+      begin
+        hook.call
+      rescue SystemExit => e
+        error = e
+      rescue Exception => e
+        bt = e.backtrace || []
+        $stderr.puts "#{bt[0]}: #{e.message} (#{e.class})"
+        i = 1
+        while i < bt.size
+          $stderr.puts "\tfrom #{bt[i]}"
+          i += 1
+        end
+        error = false
+      end
+    end
+    error
+  end
+end
+
+# SystemExit#success?: mruby-exit has #status only
+if Object.const_defined?(:SystemExit) && !SystemExit.method_defined?(:success?)
+  class SystemExit
+    def success?
+      status == 0
+    end
+  end
+end
+
 module Kernel
   # PicoRuby has no Kernel#warn.
   unless method_defined?(:warn)
@@ -28,8 +69,13 @@ module Kernel
     end
   end
 
-  unless method_defined?(:at_exit)
+  # at_exit: PicoRuby has none. The hooks are kept here, and bin/por runs
+  # them when the program is over (PicoRubyOnRails.run_at_exit), as CRuby
+  # does: minitest runs the tests from one.
+  unless method_defined?(:at_exit) || private_method_defined?(:at_exit)
     def at_exit(&block)
+      raise ArgumentError, "called without a block" unless block
+      PicoRubyOnRails::AT_EXIT << block
       block
     end
   end

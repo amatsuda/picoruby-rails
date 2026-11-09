@@ -24,12 +24,19 @@ TMP=$(mktemp -t por.XXXXXX.rb)
   echo "]"
   echo 'require "picoruby_on_rails"'
   # a file (script.rb, an app's bin/rails) runs; anything else is required
+  # then the at_exit hooks, whatever ended the program
+  echo "begin"
   if [ -f "$TARGET" ]; then
-    echo "\$0 = \"$TARGET\""
-    echo "load \"$(cd "$(dirname "$TARGET")" && pwd)/$(basename "$TARGET")\""
+    echo "  \$0 = \"$TARGET\""
+    echo "  load \"$(cd "$(dirname "$TARGET")" && pwd)/$(basename "$TARGET")\""
   else
-    echo "PicoRubyOnRails.try { require \"$TARGET\" }"
+    echo "  PicoRubyOnRails.try { require \"$TARGET\" }"
   fi
+  echo "rescue Exception => __por_error"
+  echo "end"
+  echo "__por_error = PicoRubyOnRails.run_at_exit(__por_error)"
+  echo "exit 1 if __por_error == false"
+  echo "raise __por_error if __por_error"
 } > "$TMP"
 # Rails needs far more than the 6.25 MB heap the host tool builds in.
 export PICORUBY_HEAP_SIZE=${PICORUBY_HEAP_SIZE:-1048576}
