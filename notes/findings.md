@@ -622,3 +622,35 @@ server and generate work through it. Rails' own help text still says
   File.stat, File.lstat or File::Stat (nor File.mtime, File.readable?
   and friends). Open: needs a C File::Stat (mruby keeps it out of
   mruby-io; mruby-file-stat is a third-party gem).
+
+## 2026-11-09: an app's own PicoRuby build, and `prails new` through
+
+An application can add mrbgems without changing PicoRuby: mruby's build
+reads `MRUBY_CONFIG` from anywhere. build_config.rb here loads PicoRuby's
+build_config/default.rb, reopens the `host` build (`MRuby::Build.new`
+with the same name adds to it) to add gems, and sets MRUBY_BUILD_DIR and
+INSTALL_DIR so that the objects and the bin links land here. Without
+INSTALL_DIR the install step re-points PicoRuby's own bin/ links.
+
+mruby-file-stat declares mruby-time, which picoruby-time conflicts with;
+the gem's block in build_config.rb (run after its spec) drops that
+dependency, and picoruby-time's Time.at(sec, usec) serves.
+
+`prails new newapp --skip-bundle --skip-git` then runs to the end. Against
+CRuby's `rails new` from the same checkout, the trees differ only where
+Rails asks the engine: the binstubs' shebang (`env picoruby`, Thor's
+ruby_install_name), the Dockerfile's RUBY_VERSION (4.0), and the Gemfile's
+debug/brakeman/rubocop group (only for RUBY_ENGINE "ruby"). Walls:
+- File.executable?, readable?, mtime, ftype, identical? and the rest of
+  FileTest: not in mruby-io. Shim lib/picoruby_on_rails/file_test.rb over
+  File::Stat (ftype over lstat; identical? takes an IO).
+- Dir::Tmpname (Tempfile): lib/tmpdir.rb now loads CRuby's tmpdir.rb
+  where File::Stat exists.
+- File.open(path, mode, perm: 0600): **PicoRuby** (mruby-io) twice: IO.open
+  dropped the keywords (mruby branch io-open-keywords), and File.new
+  ignored perm: (branch file-new-perm). Shims in file.rb.
+- Pathname.new(file): File#to_path missing. Shim in file.rb; candidate for
+  mruby-io.
+
+Running the generated app is the next frontier: its boot.rb wants Bundler
+and bootsnap, and rails/all brings frameworks not tried yet.

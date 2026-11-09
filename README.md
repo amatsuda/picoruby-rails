@@ -41,6 +41,7 @@ POR_RAISE=1 bin/serve examples/blog  # exceptions to the server log instead of t
 bin/prails -v                     # prails: the rails command, run on PicoRuby
 (cd examples/blog && ../../bin/prails server)       # the same app through `rails server`
 (cd examples/blog && ../../bin/prails g scaffold Comment body:text)
+bin/prails new myapp --skip-bundle --skip-git        # a new app, as CRuby's rails new writes it
 ```
 
 `examples/blog` is a small app laid out as `rails new` would: posts you can create,
