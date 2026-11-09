@@ -664,3 +664,34 @@ keywords and File.new perm: in file.rb. All smokes, scaffold (same files
 as CRuby), scaffold CRUD over prails server with Ctrl-C, and prails new
 (the same 11 engine-specific differences from CRuby) pass without them.
 File#to_path stays shimmed until mruby/mruby#7777 merges.
+
+## 2026-11-09: booting `prails new --minimal`
+
+A `--minimal` app (no bootsnap in its boot.rb) boots: `bin/rails about`
+prints the full report, all its railties and middleware in. Walls, in
+order:
+- `require "bundler/setup"` and `Bundler.require(*Rails.groups)`: a mocked
+  Bundler (lib/bundler.rb). It reads the Gemfile with a small DSL and
+  requires the gems of the groups asked for, passing over one whose own
+  file is not on the load path (puma), as Bundler passes over a gem with
+  nothing to autorequire. The load path stays bin/por's; nothing is
+  resolved. Bootsnap (lib/bootsnap.rb) is no-ops, for the default app.
+- Propshaft (`config.assets`) and Rake (`rails db:*`): pure Ruby, added to
+  bin/por's load path.
+- `paths.sort_by!.with_index { }` in Propshaft: **mruby**, Array#sort_by!
+  without a block raised TypeError instead of returning an Enumerator.
+  Shim lib/picoruby_on_rails/array.rb; fix on the mruby branch
+  sort-by-bang-enumerator (not sent yet).
+- Regexp.quote (Rake): **PicoRuby**, picoruby-regexp had escape only.
+  Fixed on rails-compat.
+- TOPLEVEL_BINDING (ERB#result, so database.yml; also `rails runner`):
+  PicoRuby has Binding but not the constant. Shim
+  lib/picoruby_on_rails/toplevel_binding.rb; candidate for PicoRuby.
+- database.yml's `default: &default` and `<<: *default`: **PicoRuby**,
+  picoruby-yaml had no anchors, aliases or merge keys, and flattened a
+  block mapping under an anchored key. Fixed on rails-compat.
+- `require "prism"` (Rails' test tasks, loaded by every rake run): a stub
+  lib/prism.rb; only `rails test file:line` would need it, and raises.
+
+`rails db:prepare` now stops at the database file: the host build of
+picoruby-sqlite3 has no file VFS and opens ":memory:" only.
