@@ -1,0 +1,17 @@
+# The PicoRuby that picoruby-on-rails runs on: PicoRuby's own host build
+# (build_config/default.rb) plus the gems Rails needs from it, built here,
+# not in the PicoRuby checkout. bin/build-picoruby runs it:
+#   MRUBY_CONFIG=path/to/this/file rake -j8   (in the PicoRuby checkout)
+ENV["MRUBY_BUILD_DIR"] ||= "#{__dir__}/build"
+ENV["INSTALL_DIR"] ||= "#{__dir__}/build/bin"
+load "#{MRUBY_ROOT}/build_config/default.rb"
+
+MRuby::Build.new do |conf|
+  # File.stat, File.lstat and File::Stat: FileUtils needs them (chmod_R,
+  # cp, rm_rf), and mruby-io leaves them out
+  conf.gem(ENV["MRUBY_FILE_STAT"] || File.expand_path("../../ksss/mruby-file-stat", __dir__)) do
+    # it asks for mruby-time for Time.at; picoruby-time has that and
+    # conflicts with mruby-time. This runs after the gem's own spec.
+    dependencies.reject! { |d| d[:gem] == "mruby-time" }
+  end
+end

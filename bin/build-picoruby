@@ -1,0 +1,11 @@
+#!/bin/sh
+# Build the PicoRuby picoruby-on-rails runs on (build_config.rb) into
+# build/, from a PicoRuby checkout; bin/por then uses build/bin/picoruby.
+#   bin/build-picoruby            # rake -j8
+#   bin/build-picoruby clean      # any rake arguments
+set -eu
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+PICORUBY_ROOT=${PICORUBY_ROOT:-/Users/a_matsuda/src/github.com/picoruby/picoruby}
+cd "$PICORUBY_ROOT"
+if [ $# -eq 0 ]; then set -- -j8; fi
+MRUBY_CONFIG="$HERE/build_config.rb" exec rake "$@"

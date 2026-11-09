@@ -10,6 +10,24 @@ every wall into one of three things:
 `notes/findings.md` is the running log, classified that way. `notes/patches/` holds proposed
 patches for submodules that are not applied here.
 
+## Building PicoRuby for it
+
+picoruby-on-rails runs on PicoRuby's own host build plus the gems Rails needs from it
+(today `mruby-file-stat`, for `File.stat`, `File.lstat` and `File::Stat`). `build_config.rb`
+loads PicoRuby's `build_config/default.rb` and adds them, and builds into `build/` here,
+leaving the PicoRuby checkout and its `build/host` alone:
+
+```console
+bin/build-picoruby                # MRUBY_CONFIG=$PWD/build_config.rb rake -j8, in the PicoRuby checkout
+bin/build-picoruby clean          # any rake arguments
+```
+
+`bin/por` uses `build/bin/picoruby` when it is there, PicoRuby's own `bin/picoruby` when
+not. `PICORUBY_ROOT` names the PicoRuby checkout and `MRUBY_FILE_STAT` the mruby-file-stat
+one (default `../../ksss/mruby-file-stat` from here). mruby gems have no package registry:
+a build config names each gem by a local directory, a git repository (`github:`, `git:`),
+or an entry in the mgem-list index (`mgem:`), and the build compiles it in.
+
 ## Usage
 
 ```console
@@ -37,7 +55,7 @@ CRuby. Rackup's default handler is the PicoRuby one (`lib/rackup/handler/picorub
 server. The server (`lib/picoruby_on_rails/http_server.rb`) handles one request at a time,
 one per connection.
 
-Environment: `PICORUBY` (binary, default `picoruby/build/host/bin/picoruby` via `bin/`),
+Environment: `PICORUBY` (binary, default `build/bin/picoruby`, else PicoRuby's `bin/picoruby`),
 `RAILS` (edge checkout), `GEMS` (gem dir for concurrent-ruby, i18n, zeitwerk, rack, ...).
 
 ## Layout

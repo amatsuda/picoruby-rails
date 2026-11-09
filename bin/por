@@ -5,6 +5,8 @@
 #   PICORUBY=/path/to/picoruby RAILS=/path/to/rails bin/por ...
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
+# the PicoRuby bin/build-picoruby builds (build_config.rb) when there is one
+if [ -z "${PICORUBY:-}" ] && [ -x "$HERE/build/bin/picoruby" ]; then PICORUBY=$HERE/build/bin/picoruby; fi
 PICORUBY=${PICORUBY:-/Users/a_matsuda/src/github.com/picoruby/picoruby/bin/picoruby}
 RAILS=${RAILS:-/Users/a_matsuda/src/github.com/rails/rails}
 GEMS=${GEMS:-$(gem env gemdir)/gems}

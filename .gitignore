@@ -3,3 +3,5 @@ examples/blog/log/*
 examples/blog/tmp/
 examples/blog/storage/*
 !examples/blog/storage/.keep
+/build/
+/build_config.rb.lock
