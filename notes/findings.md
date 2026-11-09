@@ -1,0 +1,603 @@
+# Findings: running edge ActiveSupport on PicoRuby
+
+Each entry is classified as one of:
+
+- **PicoRuby** — a bug or missing core feature; fix belongs in picoruby/picoruby, its mruby
+  fork, or the Prism compiler (canonical home: mruby/mruby `mrbgems/mruby-compiler`).
+- **shim** — CRuby stdlib or behavior PicoRuby reasonably omits; provided by this library.
+- **Rails** — Rails or a dependency relies on something it should not; candidate upstream fix.
+
+Setup: `bin/por <require-target>` runs PicoRuby with edge Rails and the gem deps on
+`$LOAD_PATH` and these shims loaded. PicoRuby must be built from HEAD; the compiler binary is
+`build/host/bin/mrbc` (the `bin/picorbc` symlink can point at a stale binary).
+
+## 2026-11-05 — baseline on picoruby 4.0.6 (feae95d2), mruby 4e977f013
+
+### Things that turned out to be fine on HEAD
+
+A May-28 binary in `build/host/bin` produced a batch of false findings (compiler assertion on
+`(...)` forwarding inside a block, `defined?` compiled as a method call, `$!` always nil,
+pattern-matching bindings failing). All of these work on HEAD. Every one of the 1295 Ruby files
+under `activesupport activemodel activerecord actionpack actionview activejob railties` compiles
+with HEAD's `mrbc`.
+
+### Compiler / regexp
+
+- **PicoRuby** named captures `/(?<x>..)/` raise `RegexpError: unsupported group syntax` from
+  picoruby-regexp at runtime. The compiler accepts `PM_MATCH_WRITE_NODE` but, by design (same as
+  mruby's bison compiler), does not bind the captures to locals. ActiveRecord query_methods and
+  the sqlite3/mysql adapters use the binding form. Two parts: regexp engine support for named
+  groups, then local binding in codegen.
+- **PicoRuby** `1.5r` compiles to a `Rational()` call; `Kernel#Rational` needs mruby-rational.
+
+### Missing upstream mruby gems (build config, not code)
+
+The host build config left out standard mruby gems that Rails' dependencies need. Added to
+`build_config/default.rb` (host build only; the device gemboxes are untouched):
+
+- mruby-class-ext — `Module#name`, `Module#<`, `class_exec`, `subclasses`, `attached_object`.
+  Blocks concurrent-ruby (`self < Backend` in map.rb:129) and Zeitwerk (`Module#name`).
+- mruby-enum-ext / compar-ext / range-ext / symbol-ext — `sum`, `flat_map`, `each_slice`,
+  `clamp`, `Range#step`, ...
+- mruby-struct, mruby-set, mruby-catch, mruby-fiber, mruby-enumerator, mruby-enum-lazy,
+  mruby-rational, mruby-complex, mruby-encoding, mruby-errno, mruby-exit, mruby-process.
+
+### Runtime gaps with no upstream gem (shimmed for now; candidates for PicoRuby/mruby)
+
+- **PicoRuby** `Kernel#warn`, `Kernel#at_exit`, `Kernel#__dir__`, `Kernel#pp`.
+- **PicoRuby** `Module#autoload` / `autoload?`. Rack and every Rails framework register nearly
+  all constants with autoload. Shimmed via `const_missing` in
+  `lib/picoruby_on_rails/autoload.rb`; the same design would work inside PicoRuby.
+- **PicoRuby** `Module#private_class_method`, `public_class_method`, `private_constant`,
+  `public_constant`, `ruby2_keywords`, `deprecate_constant`. Shimmed as no-ops.
+- **PicoRuby** `Thread`, `Mutex`, `Monitor`, `MonitorMixin`. Shimmed as single-threaded
+  no-ops; `Thread.current[]` is a plain Hash.
+- **PicoRuby** `Exception#full_message`, `Hash#compare_by_identity`, `ObjectSpace::WeakMap`,
+  `Object#clone(freeze:)`, `Time#strftime` (mruby-strftime exists upstream but depends on
+  mruby-time, which conflicts with picoruby-time), `String#encode`/`force_encoding`
+  (mruby-encoding may cover part of this; to verify).
+- **PicoRuby** picoruby-require README documents `require_relative`; the mruby build does not
+  define it. Shimmed using `caller`.
+
+### stdlib shims written (pure Ruby, under `lib/`)
+
+`thread` (empty), `fiber` (empty), `securerandom` (over picoruby-rng), `rbconfig`, `etc`,
+`timeout`, `singleton`, `delegate`, `tmpdir`. Still needed by ActiveSupport: `date`, `time`,
+`stringio`, `pathname`, `bigdecimal`, `openssl`, `zlib`, `strscan`, `erb`, `tempfile`,
+`ipaddr`, `monitor`, `logger` (picoruby-logger exists; API parity with stdlib Logger unknown).
+
+### Build / workspace
+
+- After pulling picoruby, `git submodule update --init` is required: `mrbgems/mruby-compiler`,
+  `mrbgems/mruby-bin-mrbc` and `mrbgems/picoruby-machine/lib/estalloc` were empty, and
+  `mrbgems/picoruby-mruby/lib/mruby` was 2403 commits behind the recorded commit (no local
+  commits were on it). On macOS `rake` needs
+  `LDFLAGS=-L$(brew --prefix openssl@3)/lib CFLAGS=-I$(brew --prefix openssl@3)/include`.
+- `bin/picorbc` is a symlink to `build/host/bin/picorbc`, which the current build does not
+  produce (it produces `mrbc`), so the symlink keeps serving a stale binary.
+
+## 2026-11-05 — fixes made in PicoRuby (uncommitted, in the picoruby working tree)
+
+- **PicoRuby, fixed** `require`/`load` deadlock from C-entered frames. Sandbox-based `require`
+  waits for a child task, but the scheduler never switches tasks while a C frame
+  (`mrb_funcall`/`mrb_yield`) is on the stack (`task_across_c_boundary` in vm.c), so a
+  `require` reached through `const_missing`, `inherited`, `included`, `method_added`,
+  `respond_to_missing?`, `Class.new {}`, a sort block or `Array#include?`'s `==` hung forever
+  at ~1% CPU. Fix: `Sandbox#run_inline` (mruby) runs the compiled file on the caller's task via
+  `mrb_exec_irep`, like `eval`; `Kernel#require`/`load` use it on the mruby VM. Side effects,
+  all CRuby-like: self in a required file is `main` (it was the `Object` class), `__method__`
+  is nil, exceptions propagate with their backtrace. Tests in picoruby-sandbox/test.
+- **PicoRuby, fixed** `$~`/`$1`/`$&` were nil inside a `sub`/`gsub` block (picoruby-regexp
+  `String#__sub_each`). concurrent-ruby's `attr_atomic` camelizes with `gsub { $1.upcase }`.
+- **PicoRuby, fixed** `Regexp#match`, `match?`, `=~` raised on a Symbol target, and Symbol
+  had no `=~`/`match`/`match?`. ActiveSupport::Delegation does `/[^\]]=\z/.match?(method)`.
+
+## 2026-11-05 — walls found, not yet fixed
+
+- **PicoRuby** picoruby-regexp has no lookahead `(?=`, lookbehind `(?<=`/`(?<!`, or named
+  groups `(?<name>`. ActiveSupport inflections (`/(?=a)b/`), `underscore`, `camelize` and
+  many Rails regexps use them. See the survey in this file's next section.
+- **mruby, fixed on the submodule branch** `public`/`private`/`protected`/`module_function`
+  reject String names (notes/patches/0001). The Zeitwerk workaround is gone.
+- **mruby-class-ext, fixed on the submodule branch** `Module#<` and friends raise on singleton
+  classes (notes/patches/0002). `module_compare.rb` stays as a guarded fallback for older builds.
+- **mruby-eval** no `class_eval`/`module_eval` with a String. Shimmed through a binding
+  taken in `class_exec`; constants assigned in the string are lost.
+- **mruby** no `Hash#compare_by_identity` (shimmed as a no-op flag), `Kernel#caller_locations`
+  (shimmed over `caller`), `Symbol#start_with?`/`end_with?`/`succ` (shimmed),
+  `Enumerable#to_set` (mruby-set lists it as unimplemented; shimmed).
+- **mruby-process** cannot be added: it depends on `mruby-signal`, which picoruby's gem
+  resolution does not find. `Process` is shimmed (`pid`, `clock_gettime`).
+
+Loads cleanly now: `active_support/core_ext/object/blank`, `rack`, `zeitwerk`, `concurrent`.
+`active_support` stops at the inflector's lookahead regexp.
+
+## 2026-11-05 — regexp survey (every regexp literal in activesupport, activemodel,
+## activerecord, actionpack, actionview, railties; `bin/por` is not needed, see scratch scripts)
+
+549 distinct literals; picoruby-regexp compiles 474 and rejects 75 (80 of 623 uses):
+
+| count | engine message | examples |
+|---|---|---|
+| 25 | unsupported group syntax (lookahead, lookbehind, named groups) | `(?=a)b` inflections, `^(?!$)` indent, `&(?!...)` erb/util |
+| 25 | word boundaries `\b` | `(?:_|\b)html\z`, `\b(?<!\w['’`()])\p{Lower}` |
+| 5 | escapes in classes: `\x..`, `[:ascii:]`, `&&` | mem_cache_store, enum.rb, redirecting.rb |
+| 3 | backreferences | has_and_belongs_to_many, model_schema |
+| 7 | `\h`, `\g<1>` subexpression calls, possessive `*+` | uuid.rb, generators, AR quoting |
+
+The engine (`mrbgems/picoruby-regexp/lib/regex_engine.c`) is a Pike VM imported from an
+upstream project by `lib/import.rb` ("do not edit the output by hand"); it rules out
+backreferences and lookaround by design. `\b`, `\h`, `\x`, POSIX classes and named groups
+(mapped to numbers) fit the design; lookaround, backreferences, `\g<>` and possessive
+quantifiers do not. Where to patch depends on where the upstream lives — ask.
+
+## 2026-11-05 — branches
+
+- picoruby `rails-compat` (from master feae95d2): five commits, one per change above.
+- mruby submodule `rails-compat` (from 4e977f013): two commits for notes/patches/0001 and 0002.
+  The picoruby tree points at the submodule branch head while it is checked out; the pointer
+  bump is not committed until the mruby commits land upstream.
+
+## 2026-11-05 — regexp engine: lookaround, \b and inline options (picoruby `rails-compat`)
+
+The engine's upstream could not be found (identifiers `ni_*`, project name scrubbed by
+lib/import.rb; nothing public on GitHub or on disk), so `lib/regex_engine.c` was edited in
+place; the patches need hasumikin to port them upstream.
+
+- **PicoRuby, fixed** `(?=...)`, `(?!...)`, `(?<=...)`, `(?<!...)`: an OP_LOOK runs the body as a
+  sub-match on its own scratch level; captures inside a positive body are kept. Lookbehind
+  needs a bounded body (any bounded length, `(?<=a|bc)` fine). Nesting ≤ 4. Commit 98e4b8d1.
+- **PicoRuby, fixed** a bare `$` or `\z` never matched (`"ab".sub(/\z/, "!")` gave `"ab"`): the
+  run loop stopped as soon as no thread survived at a position. Same commit.
+- **PicoRuby, fixed** `\b` / `\B` on the ASCII word class. Commit 671ae9b6.
+- **PicoRuby, fixed** `(?i:...)`, `(?-mix:...)`, `(?i)`: `Regexp#to_s` interpolation
+  (`/#{@acronym_regex}.../` in the inflector) produced these. Options now live per
+  instruction. `Regexp.union` joins Regexps via `to_s` as CRuby does. Commit 70a27dcf.
+- Survey (`bin/regexp-survey`): 579 distinct literals in the Rails frameworks, 543 compile,
+  36 rejected. Remaining: named groups `(?<n>...)` (10, Active Record adapters), `\x`/POSIX
+  classes/`\0`-octal in classes (6), `\h` `\p{Lower}` `\g<1>` (3 + 3 multi-line `x` ones),
+  `\0\1` backreferences (2, table-name heuristics), possessive `*+` (2).
+- `active_support` now loads past the inflector and stops at
+  `NameError: uninitialized constant Logger::Formatter` from active_support/logger.rb:40
+  (logger gem's `Logger::Formatter` not autoloaded by the shim's const_missing).
+
+## 2026-11-05 — Active Support loads in full (picoruby `rails-compat` 8cc4ef2f)
+
+`bin/por active_support` and `bin/por active_support/all` both print LOADED, and
+`active_model` loads too. The smoke script (63 probes over the core extensions,
+inflector, callbacks, cache, JSON, time, i18n, message verifier, number helper,
+...) passes 63/63: scratchpad `as_smoke.rb`, to be moved under `bin/` when it settles.
+
+### Fixed in PicoRuby (commits on `rails-compat`, newest first)
+
+- 8cc4ef2f picoruby-regexp: `\xHH`, `\uHHHH`, `\u{...}`, `\h`/`\H` (i18n's transliterator).
+- d1a65cf3 picoruby-base64: `encode64` breaks lines like CRuby, `strict_encode64`,
+  `strict_decode64`, `urlsafe_encode64(padding:)`; **decode64 was broken on any
+  input with newlines** (a byte outside the alphabet decoded as 0).
+- 52bd6051 picoruby-time: ten-argument `Time.local`/`Time.utc` (Time#change), Rational
+  seconds. Found that this mruby **checks a C function's arity from its
+  `MRB_ARGS_*` declaration**: a C method declared `MRB_ARGS_ARG(1, 5)` never sees a
+  seventh argument.
+- 9061a6c5 build_config: `MRB_SYMBOL_MAX=0` for the host. mruby caps dynamic symbols at
+  4096 and collects them; past the cap names came back as `#<Symbol>` and file names
+  as `(unknown)`, which broke `require_relative` and backtraces. Worth an upstream
+  look: the symbol GC seemed to reclaim symbols still referenced from irep debug info.
+- 609ccccc picoruby-json: `parse(src, symbolize_names:)`, `JSON::State`,
+  `pretty_generate`, `dump`, `load`, `[]`, `Fragment`, `Object#to_json`, NaN/Infinity
+  rules, byte-wise string escaping (the old one was O(n²) on UTF-8).
+- 2fb05b4a picoruby-regexp: class storage 2048 → 65536 words (CRuby's
+  unicode_normalize tables).
+- 60ecb781 picoruby-time: UTC/fixed-offset times (`Time.utc`, `Time.new(..., "+09:00")`,
+  `utc`, `getutc`, `localtime`, `getlocal`, `utc?`, `utc_offset`, `zone`, `yday`,
+  `dst?`, `to_a`, `Time.at(sec, usec)`, `eql?`, `hash`), `strftime` in Ruby with
+  CRuby's flags, `iso8601`, `round`/`floor`/`ceil`, `day`/`month`/`nsec`/`subsec`.
+- efe3eab1 picoruby-bin-picoruby: `PICORUBY_HEAP_SIZE` (KB) replaces the built-in
+  6.25 MB heap; `bin/por` sets 1 GB. Out of heap showed as `NoMemoryError` with no
+  backtrace.
+- 484bb7ca build_config: mruby-bigint (Numeric#bytes defines 2**70).
+- 01ac2f20 picoruby-regexp: named groups and `MatchData#[name]`, `Regexp#names`,
+  `named_captures`, `deconstruct_keys`, `\k<name>` in replacements, `Regexp.last_match`.
+
+Regexp survey: 556 of 579 Rails literals compile (was 543). Left: `\g<n>` subexpression
+calls (not regular; 14 x-mode literals in the Postgres/SQLite adapters), `(?(1)...)`
+conditionals, POSIX classes, octal escapes, backreferences, possessive quantifiers.
+
+### Upstream mruby (mruby/mruby, from amatsuda/mruby; all `rake test` green)
+
+- #7740 mruby-io: `File.new`/`IO.new` keyword options (`autoclose:`, `path:`, `mode:`).
+  The logger gem probes `File.new(fd, autoclose: false, path: "")` at load time.
+- #7741 `include`/`prepend`/`extend` call `append_features`/`prepend_features`/
+  `extend_object`. **ActiveSupport::Concern did nothing on mruby** without this.
+- #7742 mruby-method: `public_instance_method`, `define_method` with a Method.
+- #7743 `Integer#to_s("F")` read garbage as the radix (memory-unsafe); TypeError now.
+- #7744 `Integer()`/`Float()` with `exception: false`.
+- #7745 `Encoding::US_ASCII`.
+
+Shims for #7740–#7745 are in `lib/picoruby_on_rails/{file,module_hooks,
+method_reflection,conversions,encoding}.rb`; each steps aside once the build has
+the fix.
+
+### Shims written (pure Ruby, `lib/`)
+
+`bigdecimal` (+ `bigdecimal/util`; Rational-backed), `date` (Date, DateTime; proleptic
+Gregorian, `_parse`/`strptime` for the formats Rails meets), `openssl` (Digest, HMAC,
+Cipher AES-CBC/GCM, PBKDF2, KDF over picoruby-mbedtls; HMAC-SHA1 in Ruby), `digest`,
+`zlib` (crc32/adler32 real, deflate raises), `psych`/`yaml` (tag tables over
+picoruby-yaml's parser), `picoruby_on_rails/{dir,rational,weak_map,strftime,time,
+unicode_normalize,rubygems,ractor,module_hooks,method_reflection,conversions,
+encoding,file}`, `patches/socket` (Socket::AF_INET constants). `bin/por` now puts
+CRuby's own pure-Ruby stdlib directory (`RbConfig::CONFIG["rubylibdir"]`) last on
+the load path, which gives erb, pathname, weakref, forwardable, unicode_normalize.
+
+### mruby/PicoRuby gaps still shimmed (candidates for upstream)
+
+`Dir.glob` (mruby-dir), `Rational#floor/ceil/truncate/round` (mruby-rational),
+Float/Integer operators not calling `coerce` on a foreign operand, Math functions not
+calling `to_f` on a Numeric, `Hash#compare_by_identity`, `ObjectSpace::WeakMap`,
+`String#unicode_normalize`, `Time#zone` without the C side's `tm_zone` on non-POSIX,
+`Kernel#gem` and `Gem::Version`. picoruby-logger shadows the logger gem with an
+incompatible API (shim loads the gem's file instead: `PREFER_FILE`). Also found:
+`Delegator` (BasicObject) needs `const_missing` → Object, as CRuby's delegate.rb has;
+the shim's `autoload` now searches lexical parents by name and fires a pending autoload
+when a module was reopened first (I18n::Backend).
+
+### Compiler
+
+`/(?<x>..)/ =~ s` still does not assign the local `x` (PM_MATCH_WRITE_NODE in
+mruby-compiler's codegen.c just emits the call). Active Record's query_methods.rb and
+the MySQL adapter rely on it; next compiler item.
+
+## 2026-11-05 — Active Record: first wall is the task scheduler, not the compiler
+
+`require "active_record"` loads, but `ActiveRecord::Base` (an autoload, so a
+`const_missing` C frame is on the stack) hung at ~0 % CPU inside concurrent-ruby's
+`lock_local_var.rb`, which resumes a Fiber inside `Mutex#synchronize` to probe whether
+locks are per-thread. Root cause, reproduced on bare PicoRuby and then on upstream
+mruby's `gctest` build: mruby-task cannot switch tasks while a Fiber is running.
+`Fiber#resume` from Ruby runs the fiber under a nested `mrb_vm_exec`, and
+`RETURN_IF_TASK_STOPPED` honored the pending timeslice switch inside it; the nested
+exec returned nil to `fiber_switch`, and the task died silently (the process exits 0
+with the task's exception as its result). The C-boundary deferral only walked the
+fiber's own call-info stack, so a switch deferred by the `const_missing` frame fired
+at the first instruction of the fiber. Any fiber body longer than one timeslice
+(12 ms) died the same way, even at a task's top level; `Enumerator#next` is built on
+Fiber. `MRB2TASK(mrb)` also computed a task pointer from a fiber's context, so
+`sleep`/`Task.current`/`join` inside a fiber were memory-unsafe.
+
+Fix sent upstream (mruby/mruby, branch `task-fiber-switch` on amatsuda/mruby):
+`mrb_task_across_c_boundary()` in vm.c now answers TRUE while a fiber is current and
+is shared by sleep/pass/join/Queue#pop; `mrb_task_running()` follows a fiber's
+resumers back to its task (NULL on root). Semantics: a task is not preempted while
+one of its fibers runs; the expired timeslice is honored once the fiber yields or
+ends; `sleep` inside a fiber blocks; `Task.pass`/`join` inside a fiber raise.
+
+Also added to the shim meanwhile: `Thread.each_caller_location` (Rails'
+backtrace_cleaner.rb probes its arity at load).
+
+## 2026-11-05 — Active Record: second wall is instance variables on String subclasses
+
+With the fiber probe shadowed, `ActiveRecord::Base` loads up to `arel/visitors/mysql.rb`,
+which builds an `Arel::Nodes::SqlLiteral < String` whose `initialize` sets `@retryable`:
+mruby raised `ArgumentError: cannot set instance variable`, since only Object, Class,
+Module, Hash, Data and Exception structs carry an iv slot (doc/limitations.md listed
+Array). Action View's `SafeBuffer < String` sets `@html_safe` the same way, so this gates
+Action Pack too. Fix sent upstream as mruby/mruby#7748: a side table in `mrb_state`
+(`mrb->giv`, object pointer → iv_tbl) for the slotless types, created on first use,
+marked/freed from gc.c, copied by dup/clone, frozen check kept (Range and numbers stay
+frozen). No shim is possible for this; Active Record waits for the submodule to carry
+#7747 (fibers) and #7748.
+
+Found on the way and fixed in picoruby-time (rails-compat 5f8a5702): `Time.new(String)`
+(Ruby 3.2 grammar, used by Active Model's `fast_string_to_time`), `Time.new(..., in:)`,
+and the seventh microseconds argument of `Time.utc`/`Time.local` (used by its fallback
+`new_time`). `ActiveModel::Type::DateTime/Time/Date#cast` now answer correctly. Shim
+additions: `Gem.default_dir`, `Delegator.public_api` (for `DelegateClass`, used by
+`ActiveRecord::Type::Time`), `Thread.each_caller_location`, and the
+`concurrent/atomic/lock_local_var.rb` shadow.
+
+## 2026-11-06 — Active Record loads in full (mruby bumped to bb3dfc7d3)
+
+With #7747 and #7748 in the submodule (rails-compat 6cbe1fdd), `ActiveRecord::Base`,
+model definition, Relation, Migration, Schema, `AbstractAdapter` and the type casts all
+load; bin/ar-smoke.rb fails only on its own `adapter: "null"` (Rails has no such adapter).
+Active Support smoke still 63/63. Two shim fixes on the way:
+
+- **autoload shadowing.** The const_missing autoload cannot shadow: mruby's lexical lookup
+  finds `ActiveRecord::QueryCache` (a Class, already loaded) inside
+  `module ConnectionAdapters` before `ConnectionAdapters::QueryCache`'s pending autoload
+  gets a chance, so `include QueryCache` raised "wrong argument type Class (expected
+  Module)". The shim now fires a pending autoload once a same-named constant exists in an
+  enclosing module: when the outer one is autoloaded, and at the end of the require that
+  registered the inner one (not at registration: `ActiveSupport::JSON` vs Object::JSON
+  would load before active_support.rb finished). Real autoload in the VM would make this
+  unnecessary.
+- **EncodingError** and `Encoding::CompatibilityError` & co. (named in Active Record's
+  encryptor rescue lists); mruby defines none of them.
+
+Next wall: a database. picoruby-sqlite3 is in the wasm and microcontroller builds only;
+it depends on picoruby-vfs, which reopens File and Dir, so it cannot simply be added to
+the host build.
+
+## 2026-11-06 (later) — Active Record CRUD on SQLite works
+
+bin/ar-smoke.rb now checks values: establish_connection (sqlite3, ":memory:"),
+Schema.define/create_table, columns, create!, count, find, where+pluck, update!,
+timestamps, order/limit, destroy, transaction rollback all pass (26/26). AS smoke 63/63.
+
+PicoRuby (rails-compat):
+- 6fb3b990 picoruby-sqlite3 builds without picoruby-vfs on a POSIX host (":memory:" only,
+  SQLite3::CantOpenException); aee01403 adds it to build_config/default.rb.
+- 45b5dba2 picoruby-require: LoadError#path (mruby VM only; mruby/c exceptions hold no ivars).
+- edeb84b0 picoruby-regexp: extended mode. `x` used to be ignored, so every /.../x regexp in
+  Rails matched its whitespace and comments literally.
+- 03510d78 picoruby-regexp: \g<n> subexpression calls, recursion unrolled 8 deep
+  (Rails' SQLite column_name_matcher recurses through \g<2>).
+
+mruby upstream: #7750 Module#const_defined?("A::B"); branch define-singleton-method-body
+(define_singleton_method(name, method_or_proc)); branch flat-map-to-ary (flat_map expanded
+anything with #each, which split Arel::Attributes::Attribute, a Struct, into its members:
+`SELECT "posts", title`).
+
+Shim:
+- patches/sqlite3.rb: the sqlite3 gem API Rails' adapter uses over picoruby-sqlite3
+  (Database.new(file, options), .quote, Constants::Open, ForkSafety, encoding,
+  busy_handler_timeout=, execute_batch2 (returns no rows), Pragmas mmap_size/
+  journal_size_limit, Statement#bind_params flattening, #each/#to_a). Most of it belongs
+  in picoruby-sqlite3.
+- Kernel#gem accepts a built-in library (it requires it).
+- ObjectSpace::WeakKeyMap (strong). Exception#cause => nil (mruby has none; needs VM work).
+- autoload, two more holes: (1) `module X` reopened before X's autoload fires leaves X's
+  main file unloaded (ActiveRecord::Scoping's `included` never ran) — pending autoloads whose
+  constant exists are now fired when each require finishes; (2) a bare `include Callbacks`
+  in ActiveRecord::Base found ActiveModel::Validations::Callbacks through ancestors while
+  ActiveRecord::Callbacks was still pending — include/extend/prepend swap in the lexical
+  module when the call-site line names it bare. Real VM autoload would make all of this go.
+- The connection pool reaper needs real threads: the smoke passes reaping_frequency: nil.
+  Thread.new runs its block at once; backing it with Task is a candidate.
+
+## 2026-11-07: upstream fixes in, shims dropped
+
+mruby #7750 (const_defined? path), #7751 (define_singleton_method body) and
+#7752 (flat_map only arrays) merged; picoruby rails-compat 72328eeb bumps
+the submodule to 4f804be09. Removed const_path.rb, flat_map.rb and the
+define_singleton_method shim. The Module#define_method override is now
+behind a feature check: mruby-method already takes an UnboundMethod, and
+upstream define_singleton_method calls Module's define_method only when it
+is a C function, so a Ruby override made it fall back to the Proc-only core
+one (TypeError; in AR, `remove_method(:new)` on a Post that never got it).
+ar-smoke 26/26, as-smoke 63/63.
+
+## 2026-11-07: Action Pack
+
+bin/ap-smoke.rb: API and Base controllers through a RouteSet with Rack::MockRequest,
+15/15 with values (plain, params, JSON, POST form, redirect, head, 404, url helper).
+as-smoke 63/63 and ar-smoke 26/26 still.
+
+Fixed in PicoRuby (rails-compat): picoruby-regexp possessive and nested repeats, (?#...)
+comments, Onigmo group names, REGEX_MAX_GROUPS (64 on the host for uri's RFC 3986
+pattern), atomic groups (as plain groups), backreferences on a backtracker (step limit
+raises RegexpError), String#start_with?(Regexp).
+
+Upstream mruby: #7758 force_encoding US-ASCII, #7759 Set#dup of an empty Set,
+#7760 Module#const_get inherit + Object for a module. Opened earlier:
+#7753-#7757.
+
+Shim additions: lib/digest.rb + digest/*.rb (SHA256/SHA1 over MbedTLS, MD5 in Ruby),
+lib/openssl.rb (Digest, HMAC in Ruby, AES-GCM/CBC Cipher over MbedTLS buffered to final,
+PKCS5.pbkdf2_hmac, fixed_length_secure_compare); "uri" in PREFER_FILE (picoruby-uri
+lacks DEFAULT_PARSER); autoload placeholders for a name already shadowed when it is
+registered (handlers.rb's ERB.new against ::ERB); lib/rails-html-sanitizer.rb stub
+(Nokogiri); NameError#receiver raising ArgumentError; String#encode/encode! (UTF-8,
+BINARY, US-ASCII); String/Array/Hash.try_convert; Set#initialize_copy of an empty Set;
+Module#const_get(name, false). bin/por adds erubi and builder.
+
+Gotchas: HMAC#dup must copy the inner digest (MessageVerifier does hmac.dup.update);
+String#sub with a String replacement eats \1 and \k<..> in patch scripts -- use the
+block form.
+
+## 2026-11-07: Action View
+
+bin/av-smoke.rb (15/15: ERB handler, inline, FixtureResolver templates, partial
+collections, locals, link_to, content_tag, tag, number/text helpers, SafeBuffer, a
+controller rendering a template in a layout) and bin/av2-smoke.rb (7/7: templates from
+a directory through the file system resolver, layout + content_for/yield :title,
+render @items with item_counter, form_with + text_field + submit, simple_format,
+button_to). CRuby runs both with the same expectations. as 63, ar 26, ap 15 still.
+
+PicoRuby: picoruby-regexp POSIX classes ([[:alnum:]], ASCII), octal escapes (\0, \177;
+\nnn with no such group), \W \D \S \H in classes; String#scan sets $~ per block call
+(Erubi reads Regexp.last_match there).
+
+Upstream mruby: #7761 IO.binread/IO.write/IO.binwrite, #7762 anonymous * and ** from
+inside a block (codegen loaded register 0, self), #7763 String#dedup.
+
+Shim: File.fnmatch (29 cases = CRuby), IO.write/binread/binwrite, Encoding.default_external/
+default_internal, String#encode(!), Array#to_ary (mruby omits it on purpose),
+ObjectSpace.define_finalizer (never runs), String#dedup, a tag-level
+rails-html-sanitizer (safe list and full match the gem on 11 inputs; link sanitizer keeps
+tags as written), patches: CaptureHelper#capture with named args (the compiler bug),
+Tags::Base#initialize clears $~ first.
+
+Known gaps: $~ is one global, not frame-local (Tags::Base relied on it; a method called
+between a match and $1 clobbers it). $$ is nil (no Process). The sanitizer is not
+hardened.
+
+## 2026-11-07: SecureRandom, cookies and sessions
+
+PicoRuby: build_config adds mruby-random (Random, Kernel#rand over floats and ranges,
+Array#shuffle/sample).
+
+Shim: Random.urandom over picoruby-rng (/dev/urandom on the host; binary String, as
+SecureRandom checks length == n) and Random::Formatter#random_number/#rand (CRuby has
+them in C; rejection sampling, 53-bit floats). CRuby's own securerandom.rb and
+random/formatter.rb now load unchanged; the old lib/securerandom.rb shim (biased
+random_number) is gone. Hash#merge/#merge!/#update convert a to_hash argument
+(rack-session merges Session::Options).
+
+bin/session-smoke.rb 7/7: ActionDispatch::Cookies + Session::CookieStore + Flash with a
+KeyGenerator (PBKDF2 1000 iterations): plain, signed and encrypted (AES-256-GCM) cookies,
+the session counting across requests, flash for one request, tampered signed cookie ->
+nil, reset_session. Cookies set by CRuby read on PicoRuby and the other way round.
+
+## 2026-11-07: a railties application
+
+bin/app-smoke.rb 10/10: Rails::Application with action_controller/railtie, initialize!,
+routes, a controller, the session across requests, 404. bin/app2-smoke.rb 10/10: a Blog
+app in a directory (app/models, app/controllers, app/views) with active_record/railtie on
+DATABASE_URL=sqlite3::memory:?reaping_frequency=0: Zeitwerk autoloads the model and
+controllers, validations with I18n messages, POST -> redirect, 422, GET renders the
+layout. bin/cruby runs the same scripts on CRuby; all eight smoke scripts pass on both.
+
+PicoRuby: build_config adds mruby-process + mruby-signal (Process, $$, clock_gettime);
+picoruby-regexp MatchData#[] with a Range or start, length; picoruby-yaml quoted scalars,
+flow collections, ~ and :symbols (the Rails en.yml files load as Psych loads them).
+
+Upstream mruby: #7764 Module#alias_method returns the new name (public alias_method ...).
+
+Shim: Pathname (CRuby 4's pathname_builtin.rb loaded from a ruby checkout, its 12 C
+methods in Ruby, then stdlib pathname.rb; 19 cases = CRuby); Module#set_temporary_name;
+File/Dir class methods take to_path and drop encoding options; File.mtime/atime/ctime;
+StringScanner rest?, bol?, scan_integer and the rest of CRuby's API; Fiber[] / Fiber[]=
+storage; Kernel#system and ` over IO.popen; Exception#backtrace_locations; ENV as
+CRuby's (to_h, fetch, slice, select...); Monitor cond wait_while/wait_until raise instead
+of hanging; YAML load options symbolize_names/freeze; tsort on the load path.
+Autoload: a placeholder also when an ancestor holds the name, and a loaded constant fires
+the same name pending in its subclasses (Rails::Engine::Configuration behind
+Rails::Railtie::Configuration).
+
+Known gaps: Thread runs its block at once, so the connection pool reaper is turned off
+(reaping_frequency=0) -- a Task-backed Thread is the real fix. $~ is global. The debug
+exception page is not exercised.
+
+## 2026-11-07: Thread over mruby-task
+
+picoruby_on_rails/thread.rb: Thread, Mutex, ConditionVariable, Queue, SizedQueue over
+mruby-task, and a reentrant Monitor/MonitorMixin (monitor.rb) as CRuby's. The main script
+is itself a Task, so Thread.new starts a Task and threads interleave at sleep, blocking
+pops, join and timeslice expiry, as under the GVL. Mutex is a one-token Task::Queue
+(contended locks wait in the scheduler; taking the token is atomic under preemption);
+Mutex and Monitor are owned by a fiber, as in CRuby >= 3.0 (each Task has its own root
+Fiber). A watchdog task kills the remaining threads once the main task is DORMANT, since
+mruby-task otherwise keeps running them after the script ends. Without mruby-task the
+old synchronous versions load (thread_sync.rb, monitor_sync.rb).
+bin/thread-smoke.rb 29/29, output identical to CRuby's. app2-smoke runs with the default
+DATABASE_URL and checks the "AR Pool Reaper" thread is alive and sleeping (11/11).
+
+Limits: a task cannot switch under a C frame (sort block, const_missing...); blocking on
+another thread there raises ThreadError naming the C boundary instead of hanging.
+Thread#raise raises NotImplementedError (Task has no exception injection), so Timeout
+stays a no-op. Thread#kill skips ensure clauses (Task#terminate does). Task::Queue pop on
+a closed empty queue with non_block returns nil; Queue raises ThreadError as CRuby.
+
+Two walls the real Mutex exposed, both latent with the no-op one:
+- concurrent-ruby took its "unsupported engine" paths: a Concurrent::Map that locks reads
+  with a non-reentrant Mutex, so I18n's default procs that write to the map deadlocked.
+  patches/concurrent_engine.rb makes Concurrent.on_cruby? true on mruby with Task (same
+  scheduling model as the GVL); the warnings are gone too.
+- mruby: a method called through an alias ran under the class holding the alias, so
+  `super` re-ran the original when a subclass aliases an inherited method (Map#put is an
+  alias of MriMapBackend#[]=, whose super is inside the write lock -> recursive lock).
+  Also TypeError for an alias made before prepend, double calls after it. Fixed upstream
+  (mruby/mruby#7765; enables mruby's skipped 'Module#prepend super in alias' test).
+  patches/concurrent_map.rb was dropped once PicoRuby's submodule had it (2026-11-08), with
+  the alias_method return value (#7764) and Hash#compare_by_identity (#7756) shims.
+
+CRuby side note: app2-smoke's GET /posts is 500 under bin/cruby (Digest::SHA256 NameError
+inside Rack::ETag) with or without the reaper; PicoRuby is unaffected. Not chased yet.
+
+## 2026-11-08: a Rails app over HTTP (bin/serve)
+
+bin/serve runs examples/blog (config.ru, config/application.rb with load_defaults 8.1,
+routes file, form_with, flash, CSRF) behind a small HTTP/1.1 server over picoruby-socket's
+TCPServer. List, create, validation error and delete work from curl or a browser; the
+first request takes ~0.8 s, later ones 10-30 ms. What it took:
+
+- PicoRuby (rails-compat): String#slice!(Regexp, capture) (Rack::Builder.parse_file);
+  \xHH escapes from 0x80 up form a UTF-8 sequence (/\A\xEF\xBB\xBF/ matched nothing);
+  picoruby-require's helpers renamed __require_* (Kernel#load called the receiver's own
+  load_paths: RoutesReloader#load_paths, ArgumentError on every routes file) and ./ paths
+  plus load from the working directory; picoruby-base64 decode gives binary strings (the
+  masked CSRF token sliced by UTF-8 character: every form post failed authenticity);
+  picoruby-time getlocal/localtime take a zone object (TimeWithZone#to_time);
+  picoruby-socket: an accepted socket on macOS inherited O_NONBLOCK ("read failed" on the
+  first read), and SO_REUSEPORT let a second TCPServer share a port in use silently.
+- mruby #7766 (send), #7767 (binmode), #7768 (pack), opened 2026-11-08: send/__send__/public_send to method_missing lost
+  keywords (Migration's DefaultStrategy -> create_table(:posts, {if_not_exists: true}));
+  IO#binmode/binmode? (Rails opens its log with binmode); mruby-pack unpack a/A/Z/m/M/u
+  and pack give binary strings. Shims meanwhile: send_keywords.rb, io_binmode.rb,
+  unpack_binary.rb, each loaded only while the build lacks the fix.
+- Shim: the autoload reverse-shadowing swap now skips a call from the holder's own file
+  (`include Serialization` inside AttributeMethods' included block was swapped for
+  ActiveRecord::Serialization, so default_column_serializer= was missing);
+  Rails::HTML::Sanitizer.best_supported_vendor.
+
+Not yet: file-backed
+SQLite on the host build; the debug exception page; requests in parallel (a blocking read
+holds the whole VM, tasks included).
+
+## 2026-11-08: bin/rails server
+
+`cd examples/blog && bin/rails server` boots ("=> Booting PicoRuby") and serves the app
+through Thor, Rails::Command, Rails::Server and rackup. What it took:
+- bin/por runs any file (bin/rails has no .rb); thor and rackup on its load path.
+- Shim: Encoding#dummy? (stdlib ERB in Rack::ShowExceptions); patches/rackup_handler.rb
+  makes the PicoRuby handler rackup's default (puma/falcon/webrick cannot run).
+- PicoRuby: picoruby-regexp \G (ERB's scanner), and with it ^ $ as line anchors and \Z
+  (all three behaved as \A / \z); picoruby-machine Kernel#trap.
+- Not a PicoRuby bug: the end of boot (active_record.clear_active_connections) flushes every
+  idle connection, which takes an in-memory SQLite database with it; the example loads its
+  schema in config/environment.rb after initialize!, not in an after_initialize block.
+Ctrl-C prints "* Stopped" and Rails' "Exiting" and exits 0: picoruby-machine catches SIGINT
+while a Proc is trapped (the picoruby command had no handler: the signal killed it), and
+TCPServer#accept's wait loop runs the handler (Signal.__dispatch_pending). TCPServer now listens on the host it is given
+(POSIX; was INADDR_ANY): `rails server` takes 127.0.0.1 only, `-b 0.0.0.0` every interface.
+That test also hit EINTR from the VM's timer tick in connect(); POSIX connect/send/recv now
+go on after a signal.
+
+## 2026-11-08: bin/rails generate scaffold
+
+`bin/rails g scaffold Comment body:text post:references` in examples/blog
+writes the same files as CRuby does from the same app (diffed; only the
+migration timestamp differs). The generated controller, views and model
+serve full CRUD over `bin/rails server` once the table is in db/schema.rb
+(the in-memory DB does not keep migrations).
+
+Two mruby-io gaps on the way, both still on mruby master, shimmed in
+lib/picoruby_on_rails/file.rb (each feature-detected):
+- `File.split` is missing (Rails' `migration_template`); mruby/mruby#7769.
+- `IO.sysopen(path, mode, nil)` raised TypeError; CRuby takes a nil
+  permission as 0666. Thor's `create_file` does
+  `File.open(path, "wb", config[:perm])` with no :perm set; mruby/mruby#7770.
+
+## 2026-11-09: mruby bumped to 1a46458b1
+
+mruby/mruby#7766-#7770 merged; picoruby's submodule is bumped (76142e66 on
+rails-compat). Removed the shims they replace: send_keywords.rb,
+io_binmode.rb, unpack_binary.rb, and File.split / IO.sysopen nil perm in
+file.rb. All smoke scripts, scaffold (same files as CRuby) and scaffold
+CRUD over bin/rails server pass without them.
+
+av2-smoke's button_to expectation now has action before method: Rails
+87f14c57fd ("Implement button_to in terms of form_tag") changed the
+attribute order, and CRuby gives the same.
+
+`rake test:gems:picoruby` with no gem crashes every test at load with
+"uninitialized constant Funicular::Store::Data"; the per-gem runs
+(socket, machine, regexp, require, base64, time, yaml) pass.
+
+## 2026-11-09: bin/rails is the rails command
+
+The rails command moved out of examples/blog: `bin/rails` runs Rails' own
+railties/exe/rails under bin/por. Rails::AppLoader finds the app's
+bin/rails from the working directory up and would `exec Gem.ruby` on it;
+patches/app_loader.rb loads it in this process instead. examples/blog's
+bin/rails is back to the stock binstub `rails new` writes.
+
+Walls:
+- `$:` (and `$"`) did not exist; railties/exe/rails does `$:.unshift` in
+  a git checkout. PicoRuby fix: picoruby-require sets them to the same
+  Arrays as $LOAD_PATH / $LOADED_FEATURES (rails-compat 642b8eba). mruby
+  has no global variable aliases, so a later `$LOAD_PATH = [...]` would
+  part them; CRuby forbids that assignment anyway, so bin/por and the
+  picotest runner (e35aebeb) now change the load path in place.
+- `rails runner 'code'` stops at TOPLEVEL_BINDING (not defined). Open.
