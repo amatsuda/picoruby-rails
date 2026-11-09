@@ -74,3 +74,31 @@ require "picoruby_on_rails/const_get" unless (Object.const_get(:Object, false) r
 require "picoruby_on_rails/set_copy" if (Set.new.dup.add(1) rescue true) == true
 require(Thread.respond_to?(:__por_set_main) ? "picoruby_on_rails/monitor" : "picoruby_on_rails/monitor_sync") unless Object.const_defined?(:Monitor)
 require "picoruby_on_rails/class_eval" unless (Module.new.class_eval("1") rescue false)
+
+# Library-specific workarounds, applied right after the library loads.
+# Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
+module PicoRubyOnRails
+  PATCHES = {
+    # "gem/file" => "picoruby_on_rails/patches/name"
+    "concurrent/utility/engine" => "picoruby_on_rails/patches/concurrent_engine",
+  }
+end
+module Kernel
+  alias __por_require_before_patches require
+  def require(name)
+    r = __por_require_before_patches(name)
+    # A patch applies once, after the library is in, whether this require
+    # loaded it or a built-in gem had it from the start (socket).
+    # require_relative hands require an absolute path, so match by suffix.
+    keys = PicoRubyOnRails::PATCHES.keys
+    i = 0
+    while i < keys.size
+      key = keys[i]
+      if name == key || name.end_with?("/#{key}") || name.end_with?("/#{key}.rb")
+        __por_require_before_patches(PicoRubyOnRails::PATCHES[key])
+      end
+      i += 1
+    end
+    r
+  end
+end
