@@ -64,3 +64,4 @@ unless Object.const_defined?(:Mutex)
   require Object.const_defined?(:Task) && Task.respond_to?(:current) ? "picoruby_on_rails/thread" : "picoruby_on_rails/thread_sync"
 end
 require "picoruby_on_rails/set" unless Object.const_defined?(:Set)
+require "picoruby_on_rails/set_ext"
