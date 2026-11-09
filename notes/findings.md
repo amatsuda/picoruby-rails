@@ -654,3 +654,13 @@ debug/brakeman/rubocop group (only for RUBY_ENGINE "ruby"). Walls:
 
 Running the generated app is the next frontier: its boot.rb wants Bundler
 and bootsnap, and rails/all brings frameworks not tried yet.
+
+## 2026-11-09: mruby bumped to 683bcab15
+
+mruby/mruby#7774-#7776 merged (plus Matz's 683bcab15: a nil perm: leaves
+the positional permission); picoruby's submodule is bumped (rails-compat
+1376b06c). Removed the shims they replace: method_lists.rb, and IO.open
+keywords and File.new perm: in file.rb. All smokes, scaffold (same files
+as CRuby), scaffold CRUD over prails server with Ctrl-C, and prails new
+(the same 11 engine-specific differences from CRuby) pass without them.
+File#to_path stays shimmed until its mruby PR merges.
