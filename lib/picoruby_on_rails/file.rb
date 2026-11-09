@@ -46,3 +46,35 @@ unless IO.respond_to?(:readlines)
     end
   end
 end
+
+# File.utime: not in mruby-io, and not writable in Ruby, so this runs
+# touch(1) on each file, -a and -m apart, nil being now. FileUtils.touch
+# sets the times with it (rails dev:cache, rails restart). Defined only
+# where the build lacks it.
+unless File.respond_to?(:utime)
+  class File
+    def self.utime(atime, mtime, *paths)
+      i = 0
+      n = paths.size
+      while i < n
+        path = paths[i]
+        path = path.to_path if !(String === path) && path.respond_to?(:to_path)
+        raise Errno::ENOENT, path unless File.exist?(path)
+        __por_touch("-a", atime, path)
+        __por_touch("-m", mtime, path)
+        i += 1
+      end
+      n
+    end
+
+    def self.__por_touch(which, time, path)
+      args = ["touch", "-c", which]
+      if time
+        time = Time.at(time) unless Time === time
+        args << "-t" << time.strftime("%Y%m%d%H%M.%S")
+      end
+      args << path
+      system(*args) or raise SystemCallError, "touch #{path}"
+    end
+  end
+end
