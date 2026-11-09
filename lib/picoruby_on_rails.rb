@@ -71,3 +71,4 @@ require "picoruby_on_rails/string"
 require "picoruby_on_rails/random" if Object.const_defined?(:Random)
 require "picoruby_on_rails/fiber_storage" if Object.const_defined?(:Fiber)
 require "picoruby_on_rails/const_get" unless (Object.const_get(:Object, false) rescue false)
+require "picoruby_on_rails/set_copy" if (Set.new.dup.add(1) rescue true) == true
