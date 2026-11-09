@@ -197,9 +197,12 @@ class Module
     AUTOLOAD_LOADING << name.to_s.sub(/\.rb\z/, "")
   end
 
-  def self.__por_require_leave
+  # `completed` is false when the require raised: the stacks unwind, and
+  # nothing more is loaded, which could raise in turn and hide the error.
+  def self.__por_require_leave(completed = true)
     regs = AUTOLOAD_REGISTERED.pop
     AUTOLOAD_LOADING.pop
+    return unless completed
     i = 0
     while i < regs.size
       __por_fire_if_shadowed(regs[i][0], regs[i][1])

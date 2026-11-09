@@ -132,10 +132,13 @@ module Kernel
   alias __por_require_before_patches require
   def require(name)
     Module.__por_require_enter(name) if Module.respond_to?(:__por_require_enter)
+    completed = false
     begin
-      __por_require_with_patches(name)
+      r = __por_require_with_patches(name)
+      completed = true
+      r
     ensure
-      Module.__por_require_leave if Module.respond_to?(:__por_require_leave)
+      Module.__por_require_leave(completed) if Module.respond_to?(:__por_require_leave)
     end
   end
 
