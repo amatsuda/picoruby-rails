@@ -801,3 +801,12 @@ PicoRuby's compiler (picoruby/mruby-compiler2) was synced from mruby before
 mruby/mruby#7762; bumped to 9fbbf4e (mruby d912ac776, rails-compat
 1a757876), so patches/capture_helper.rb is gone. Smokes and
 subcommands are unchanged.
+
+## 2026-11-10: mruby-io / mruby-dir batch
+
+Opened mruby/mruby#7785 File.fnmatch, #7786 Dir.glob (stacked on #7785;
+mruby-dir now depends on mruby-io), #7787 to_path for path arguments,
+#7788 File.atime/mtime/ctime. fnmatch.rb, dir.rb, the to_path part of
+file_path.rb and File.mtime in io_class.rb stand in until they merge.
+CRuby 4.1 compares a [set] character with the next one under
+FNM_CASEFOLD ([a] misses "A"); #7785 does not copy that.

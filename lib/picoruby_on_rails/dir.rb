@@ -1,5 +1,5 @@
 # Dir.glob and Dir.[] for PicoRuby. Shim: mruby-dir has no glob.
-# Candidate for mruby-dir. Patterns take *, ?, **/ (any depth), {a,b}
+# Sent as mruby/mruby#7786. Patterns take *, ?, **/ (any depth), {a,b}
 # and [chars]; several patterns may be given as an Array. The results are
 # sorted, as CRuby's are since 3.0.
 class Dir

@@ -1,6 +1,7 @@
 # File and Dir class methods with a path that is a Pathname (or anything
 # with to_path), as CRuby takes them; mruby-io wants a String. Rails passes
 # Pathnames to File.join, File.exist?, Dir.glob and the rest everywhere.
+# The to_path part is sent as mruby/mruby#7787.
 module PicoRubyOnRails
   module ToPathArgs
     def self.convert(args)

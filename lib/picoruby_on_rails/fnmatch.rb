@@ -1,7 +1,7 @@
 # File.fnmatch and File.fnmatch? for PicoRuby, by turning the pattern into a
 # Regexp: * ? [...] (with ! or ^), {a,b} under FNM_EXTGLOB, **/ under
 # FNM_PATHNAME, \ escapes unless FNM_NOESCAPE. A leading . is matched by a
-# wildcard only with FNM_DOTMATCH. Candidate for mruby-io.
+# wildcard only with FNM_DOTMATCH. Sent as mruby/mruby#7785.
 class File
   FNM_NOESCAPE = 0x01 unless const_defined?(:FNM_NOESCAPE)
   FNM_PATHNAME = 0x02 unless const_defined?(:FNM_PATHNAME)
