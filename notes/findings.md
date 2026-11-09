@@ -722,3 +722,38 @@ nil and `const_defined?` false while Const's autoload is pending (CRuby:
 "constant", true). mruby's defined? resolves constants in the VM without
 calling const_defined?, so the shim cannot answer it; real autoload in
 PicoRuby could. It hid `defined?(ActiveRecord::Schema)` here.
+
+## 2026-11-09: rails subcommands on the --minimal app
+
+32 subcommands run on a copy of the app, and on CRuby (bundle exec, the
+same Rails checkout) on another: --version, --help, routes (-g),
+initializers, middleware, stats, notes, time:zones:all, secret,
+credentials:show, zeitwerk:check, boot, db:version, db:migrate:status,
+db:seed, db:schema:dump, db:rollback, db:migrate, db:migrate:redo,
+g model/controller/migration, destroy, test, assets:precompile and
+:clobber, log:clear, tmp:clear, dev:cache, restart. 29 print the same as
+CRuby (app path and timestamps aside); secret is random. Walls:
+- notes: IO.readlines (**mruby**, not in mruby-io), String#scrub!
+  (**mruby**), Prism for Ruby comments (patch: the regexp per line, as
+  before Prism).
+- dev:cache, restart: File.utime (**mruby**, not in mruby-io; the shim
+  runs touch(1)).
+- time:zones:all listed 32 zones of 156: **mruby**, a read by length or in
+  binary mode returned UTF-8, so tzinfo's read(8) came back 7 characters
+  long. Shim in io_class.rb.
+- mruby, found on the way: IO#gets(nil) read one line, not the rest.
+- initializers: the deprecator initializers come in another order.
+  mruby-set iterates in no particular order (documented: "order may
+  vary"); Rails keeps tsort's children in a Set. Both orders are valid.
+- test: Warning (shim), at_exit never ran (it now does, from bin/por),
+  io/wait (over IO.select), picoruby-drb's DRb in the way of the drb gem
+  (dropped on first require), drb/unix without UNIX sockets (require
+  answers false), bin/picoruby for `#!/usr/bin/env picoruby` subprocesses,
+  rails-dom-testing (load path), Nokogiri (stub). The test env needs the
+  dev setup for ":memory:" plus maintain_test_schema = false. It then
+  stops at ActionController::Live: test_case.rb reopens `module Live`
+  while its autoload is pending; CRuby loads it first, the
+  const_missing autoload never sees `module`. With defined? (above), the
+  case for autoload in PicoRuby itself.
+- Fixed in the autoload shim: a require that raised still loaded the
+  autoloads it had defined, and their errors hid the real one.
