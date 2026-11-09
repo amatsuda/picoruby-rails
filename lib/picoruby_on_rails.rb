@@ -76,6 +76,8 @@ require(Thread.respond_to?(:__por_set_main) ? "picoruby_on_rails/monitor" : "pic
 require "picoruby_on_rails/class_eval" unless (Module.new.class_eval("1") rescue false)
 require "picoruby_on_rails/autoload" unless Module.method_defined?(:autoload)
 require "picoruby_on_rails/process" unless Object.const_defined?(:Process)
+# a method a class redefines public must leave the ancestors' private list
+require "picoruby_on_rails/method_lists" if Class.new(Class.new { private def __por_m; end }) { public def __por_m; end }.new.private_methods.include?(:__por_m)
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
