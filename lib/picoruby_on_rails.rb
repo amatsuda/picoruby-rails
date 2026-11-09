@@ -103,8 +103,22 @@ module PicoRubyOnRails
   # #add or #formatter=, which Rails and the logger gem's own subclasses use.
   # picoruby-uri has URI.parse but no URI::DEFAULT_PARSER, URI::RFC2396_Parser
   # or the generic URI classes Rack and Action Dispatch use.
-  PREFER_FILE = ["logger", "yaml", "psych", "uri"]
+  # picoruby-drb's DRb has neither the drb gem's API nor its error classes
+  # (DRbError < StandardError there, RuntimeError in the gem).
+  PREFER_FILE = ["logger", "yaml", "psych", "uri", "drb"]
   PREFERRED_LOADED = {}
+
+  # A built-in that defines a constant at boot which the library's file
+  # defines differently (a class with another superclass): the constant
+  # goes the first time the library, or a file of it, is required.
+  BUILTIN_CONSTANTS = {}
+  BUILTIN_CONSTANTS["drb"] = :DRb if Object.const_defined?(:DRb)
+
+  def self.drop_builtin_constant(name)
+    lib = name.split("/").first
+    const = BUILTIN_CONSTANTS.delete(lib)
+    Object.__send__(:remove_const, const) if const && Object.const_defined?(const)
+  end
 end
 module Kernel
   alias __por_require_before_patches require
@@ -118,6 +132,7 @@ module Kernel
   end
 
   def __por_require_with_patches(name)
+    PicoRubyOnRails.drop_builtin_constant(name) unless PicoRubyOnRails::BUILTIN_CONSTANTS.empty?
     if PicoRubyOnRails::PREFER_FILE.include?(name)
       # a built-in gem may already count as required; the file loads once
       if PicoRubyOnRails::PREFERRED_LOADED[name]
