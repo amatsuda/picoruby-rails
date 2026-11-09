@@ -663,4 +663,4 @@ the positional permission); picoruby's submodule is bumped (rails-compat
 keywords and File.new perm: in file.rb. All smokes, scaffold (same files
 as CRuby), scaffold CRUD over prails server with Ctrl-C, and prails new
 (the same 11 engine-specific differences from CRuby) pass without them.
-File#to_path stays shimmed until its mruby PR merges.
+File#to_path stays shimmed until mruby/mruby#7777 merges.
