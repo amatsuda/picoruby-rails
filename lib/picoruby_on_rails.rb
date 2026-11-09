@@ -34,3 +34,5 @@ if ENV["POR_TRACE"]
     end
   end
 end
+
+require "picoruby_on_rails/kernel"
