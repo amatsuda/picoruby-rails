@@ -75,6 +75,7 @@ require "picoruby_on_rails/set_copy" if (Set.new.dup.add(1) rescue true) == true
 require(Thread.respond_to?(:__por_set_main) ? "picoruby_on_rails/monitor" : "picoruby_on_rails/monitor_sync") unless Object.const_defined?(:Monitor)
 require "picoruby_on_rails/class_eval" unless (Module.new.class_eval("1") rescue false)
 require "picoruby_on_rails/autoload" unless Module.method_defined?(:autoload)
+require "picoruby_on_rails/process" unless Object.const_defined?(:Process)
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
