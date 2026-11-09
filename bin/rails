@@ -1,0 +1,6 @@
+#!/bin/sh
+# The rails command, as the rails gem installs it, under PicoRuby: inside an
+# app (this directory or one above it with a bin/rails) it runs the app's
+# bin/rails; elsewhere, Rails' own commands.
+#   cd examples/blog && ../../bin/rails server
+exec "$(dirname "$0")/por" "${RAILS:-/Users/a_matsuda/src/github.com/rails/rails}/railties/exe/rails" "$@"

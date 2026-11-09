@@ -84,6 +84,7 @@ module PicoRubyOnRails
     # "gem/file" => "picoruby_on_rails/patches/name"
     "concurrent/utility/engine" => "picoruby_on_rails/patches/concurrent_engine",
     "rackup/handler" => "picoruby_on_rails/patches/rackup_handler",
+    "rails/app_loader" => "picoruby_on_rails/patches/app_loader",
     "socket" => "picoruby_on_rails/patches/socket",
     "sqlite3" => "picoruby_on_rails/patches/sqlite3",
     "action_view/helpers/capture_helper" => "picoruby_on_rails/patches/capture_helper",
