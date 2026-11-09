@@ -695,3 +695,30 @@ order:
 
 `rails db:prepare` now stops at the database file: the host build of
 picoruby-sqlite3 has no file VFS and opens ":memory:" only.
+
+## 2026-11-09: the --minimal app serves a scaffold
+
+With SQLite on ":memory:" (picoruby-sqlite3's host build has no file VFS),
+`bin/rails g scaffold Post title body:text` and `bin/rails db:migrate`
+(migrates, then dumps db/schema.rb, in one process) run, and
+`bin/rails server` passes create, show, update, destroy and the 404
+after, through the forms with CSRF; allow_browser answers an old browser
+406; Ctrl-C prints "* Stopped" and "Exiting". New walls:
+- useragent (allow_browser): pure Ruby, on bin/por's load path.
+- Herb: load_defaults 8.2 makes it the ERB engine; a C extension. The
+  patch patches/erb_implementation.rb puts Erubi back after load_defaults.
+
+What the app itself needs for an in-memory database (each connection is a
+database of its own), not shimmed:
+- database.yml: `database: ":memory:"`, `max_connections: 1` and
+  `idle_timeout: 0`: one connection, never reaped.
+- config/environment.rb: after initialize!, load db/schema.rb and
+  release the connection for the request threads.
+- development.rb: `config.active_record.migration_error = false`; the
+  pending-migration check opens a temporary pool, a new empty database.
+
+Known gap: under the const_missing autoload, `defined?(Mod::Const)` is
+nil and `const_defined?` false while Const's autoload is pending (CRuby:
+"constant", true). mruby's defined? resolves constants in the VM without
+calling const_defined?, so the shim cannot answer it; real autoload in
+PicoRuby could. It hid `defined?(ActiveRecord::Schema)` here.
