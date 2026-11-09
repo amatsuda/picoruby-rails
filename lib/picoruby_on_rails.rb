@@ -37,3 +37,4 @@ end
 
 require "picoruby_on_rails/kernel"
 require "picoruby_on_rails/caller_locations"
+require "picoruby_on_rails/module"
