@@ -28,8 +28,8 @@ class File
 end
 
 # IO.readlines (and so File.readlines): mruby-io had IO#readlines only.
-# Rails' `notes` reads each source file with it. Defined only where the
-# build lacks it.
+# Rails' `notes` reads each source file with it. Sent as
+# mruby/mruby#7779; defined only where the build lacks it.
 unless IO.respond_to?(:readlines)
   class IO
     def self.readlines(path, *args, chomp: false, mode: "r")
@@ -49,8 +49,8 @@ end
 
 # File.utime: not in mruby-io, and not writable in Ruby, so this runs
 # touch(1) on each file, -a and -m apart, nil being now. FileUtils.touch
-# sets the times with it (rails dev:cache, rails restart). Defined only
-# where the build lacks it.
+# sets the times with it (rails dev:cache, rails restart). Sent as
+# mruby/mruby#7781; defined only where the build lacks it.
 unless File.respond_to?(:utime)
   class File
     def self.utime(atime, mtime, *paths)

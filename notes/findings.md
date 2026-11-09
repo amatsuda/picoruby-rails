@@ -733,15 +733,16 @@ db:seed, db:schema:dump, db:rollback, db:migrate, db:migrate:redo,
 g model/controller/migration, destroy, test, assets:precompile and
 :clobber, log:clear, tmp:clear, dev:cache, restart. 29 print the same as
 CRuby (app path and timestamps aside); secret is random. Walls:
-- notes: IO.readlines (**mruby**, not in mruby-io), String#scrub!
-  (**mruby**), Prism for Ruby comments (patch: the regexp per line, as
+- notes: IO.readlines (**mruby**, not in mruby-io; mruby/mruby#7779),
+  String#scrub! (**mruby**, mruby/mruby#7782), Prism for Ruby comments (patch: the regexp per line, as
   before Prism).
-- dev:cache, restart: File.utime (**mruby**, not in mruby-io; the shim
-  runs touch(1)).
+- dev:cache, restart: File.utime (**mruby**, not in mruby-io;
+  mruby/mruby#7781; the shim runs touch(1)).
 - time:zones:all listed 32 zones of 156: **mruby**, a read by length or in
   binary mode returned UTF-8, so tzinfo's read(8) came back 7 characters
-  long. Shim in io_class.rb.
-- mruby, found on the way: IO#gets(nil) read one line, not the rest.
+  long. mruby/mruby#7783; shim in io_class.rb.
+- mruby, found on the way: IO#gets(nil) read one line, not the rest
+  (mruby/mruby#7780).
 - initializers: the deprecator initializers come in another order.
   mruby-set iterates in no particular order (documented: "order may
   vary"); Rails keeps tsort's children in a Set. Both orders are valid.

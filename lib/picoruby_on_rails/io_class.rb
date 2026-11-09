@@ -42,8 +42,8 @@ end
 # Reads that CRuby returns as ASCII-8BIT: read(length), sysread and pread
 # in any mode, and every read in binary mode. mruby-io returned UTF-8, so
 # tzinfo's read(8) of a zoneinfo file could come back 7 characters long
-# and the zone was dropped (rails time:zones:all). Loaded only while the
-# build has the bug.
+# and the zone was dropped (rails time:zones:all). Sent as
+# mruby/mruby#7783; loaded only while the build has the bug.
 module PicoRubyOnRails
   module IOBinaryReads
     def read(*args)
