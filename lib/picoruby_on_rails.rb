@@ -83,6 +83,7 @@ module PicoRubyOnRails
   PATCHES = {
     # "gem/file" => "picoruby_on_rails/patches/name"
     "concurrent/utility/engine" => "picoruby_on_rails/patches/concurrent_engine",
+    "socket" => "picoruby_on_rails/patches/socket",
   }
 
   # Built-in PicoRuby gems that share a name with a CRuby library on
