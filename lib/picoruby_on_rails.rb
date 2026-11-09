@@ -54,3 +54,5 @@ require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.resp
 require "picoruby_on_rails/file_path"
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 require "picoruby_on_rails/conversions" unless (Integer("x", exception: false) rescue true).nil?
+# include must call append_features for ActiveSupport::Concern to work
+require "picoruby_on_rails/module_hooks" unless (Module.new { def self.append_features(b); $__por_af = true; super; end }.then { |m| Class.new { include m } }; $__por_af)
