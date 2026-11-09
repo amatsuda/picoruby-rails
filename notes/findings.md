@@ -769,3 +769,28 @@ string.rb, IO.readlines and File.utime in file.rb, and IOBinaryReads in
 io_class.rb. All nine smokes pass without them, and the 32 subcommands
 print what they did before: notes, time:zones:all, dev:cache and restart
 the same as CRuby.
+
+## 2026-11-10: shims the build no longer needs
+
+A probe of the bare build (no bin/por) for each feature a shim fills
+showed these native, so they are gone: file.rb (File.new keywords),
+string.rb (dedup), const_get.rb, set_copy.rb, set_ext.rb (to_set),
+conversions.rb, rational.rb, method_reflection.rb, module_compare.rb,
+module_hooks.rb, class_eval.rb, process.rb and time.rb; IO.write /
+binread / binwrite in io_class.rb, Symbol#start_with? / end_with?,
+Kernel#catch, private_class_method / public_class_method, and
+force_encoding("US-ASCII") and Encoding::US_ASCII in encoding.rb
+(Encoding::ASCII is still missing). rational.rb and set_ext.rb were not
+guarded and replaced the native methods. concurrent/atomic/lock_local_var.rb
+went too: with mruby/mruby#7747 the gem's own file loads and picks
+FiberLocalVar, as the shadow did. Smokes, subcommands (rails test fails as
+before) and scaffold CRUD over the server are unchanged.
+
+Still shimmed, still missing natively: among others, Symbol#succ and
+#encoding, try_convert, Hash#merge with to_hash, NameError#receiver,
+warn, require_relative, at_exit, __dir__, pp, private_constant,
+set_temporary_name, caller_locations, Fiber[], WeakMap, Random.urandom,
+ENV beyond [], String#encode, autoload, Mutex, Monitor, Dir.glob,
+File.fnmatch, Pathname arguments to File, FileTest, unicode_normalize,
+Kernel#system on the host. The compiler still gets anonymous * / **
+inside a block wrong, so patches/capture_helper.rb stays.
