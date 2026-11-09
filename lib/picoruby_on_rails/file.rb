@@ -83,3 +83,10 @@ class File
     end
   end
 end
+
+# File#to_path, the path, as CRuby's IO#to_path: Pathname.new(file) reads
+# it (Active Support's EncryptedFile does so for a Tempfile). Candidate
+# for mruby-io.
+class File
+  def to_path = path unless method_defined?(:to_path)
+end
