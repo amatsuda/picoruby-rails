@@ -1,0 +1,8 @@
+# Nokogiri, the name only. It is a C extension (libxml2); rails-dom-testing
+# requires it when Action Dispatch's test cases load, and uses it only in
+# the DOM assertions (assert_dom, assert_select), which raise here.
+module Nokogiri
+  def self.const_missing(name)
+    raise NotImplementedError, "Nokogiri::#{name}: Nokogiri is a C extension, not in PicoRuby"
+  end
+end
