@@ -76,7 +76,6 @@ module PicoRubyOnRails
     "rails/app_loader" => "picoruby_on_rails/patches/app_loader",
     "socket" => "picoruby_on_rails/patches/socket",
     "sqlite3" => "picoruby_on_rails/patches/sqlite3",
-    "action_view/helpers/capture_helper" => "picoruby_on_rails/patches/capture_helper",
     "action_view/helpers/tags/base" => "picoruby_on_rails/patches/tags_base",
     "rails/application/configuration" => "picoruby_on_rails/patches/erb_implementation",
     "rails/source_annotation_extractor" => "picoruby_on_rails/patches/source_annotation_extractor",

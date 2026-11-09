@@ -794,3 +794,10 @@ ENV beyond [], String#encode, autoload, Mutex, Monitor, Dir.glob,
 File.fnmatch, Pathname arguments to File, FileTest, unicode_normalize,
 Kernel#system on the host. The compiler still gets anonymous * / **
 inside a block wrong, so patches/capture_helper.rb stays.
+
+## 2026-11-10: mruby-compiler2 bumped
+
+PicoRuby's compiler (picoruby/mruby-compiler2) was synced from mruby before
+mruby/mruby#7762; bumped to 9fbbf4e (mruby d912ac776, rails-compat
+1a757876), so patches/capture_helper.rb is gone. Smokes and
+subcommands are unchanged.
