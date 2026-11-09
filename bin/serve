@@ -1,0 +1,6 @@
+#!/bin/bash
+# Serve a Rails app (a directory with config.ru) over HTTP on PicoRuby.
+#   bin/serve examples/blog          # http://127.0.0.1:3000
+#   bin/serve path/to/app 8080
+HERE=$(cd "$(dirname "$0")" && pwd)
+exec "$HERE/por" "$HERE/serve.rb" "${1:-.}" "${2:-3000}"
