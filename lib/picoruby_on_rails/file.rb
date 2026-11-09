@@ -70,9 +70,11 @@ class File
     alias __por_initialize_without_perm initialize
 
     def initialize(fd_or_path, mode = "r", perm = nil, **opts)
-      if opts.key?(:perm)
+      # a nil perm: stands for no keyword, as a nil positional one does
+      kw_perm = opts.delete(:perm)
+      unless kw_perm.nil?
         raise ArgumentError, "perm specified twice" unless perm.nil?
-        perm = opts.delete(:perm)
+        perm = kw_perm
       end
       perm ||= 0666
       if opts.empty?
