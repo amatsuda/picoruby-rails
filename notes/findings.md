@@ -894,3 +894,14 @@ a flag that skips the autoload check until Module#autoload is first called.
 Submodule bumped to 94a623b84 (rails-compat 2e4bea87); the const_missing
 shim picoruby_on_rails/autoload.rb is deleted. Smokes, subcommands and
 `rails test` are as on the branch.
+
+## 2026-11-10: caller_locations upstream
+
+mruby/mruby#7799 merged (0b67a0ac9): Kernel#caller_locations,
+Exception#backtrace_locations and Thread::Backtrace::Location in
+mruby-kernel-ext. Submodule bumped (rails-compat); the shim keeps only
+Thread.each_caller_location, which matches CRuby's frame offsets. mruby's
+caller and caller_locations take no nil length (CRuby does), so the shim
+passes one only when given. The old shim could not stay: it reopened
+Thread::Backtrace as a module (a class natively) and its method_defined?
+guard does not see the private native caller_locations. Verify unchanged.
