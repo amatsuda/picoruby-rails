@@ -839,3 +839,27 @@ follow-up: String#upto counts by number only when both ends are all
 digits ("1.9".upto("2.1") had given "001", "002"). No shim depended on
 either PR, so nothing is dropped. (:"".. :a).each no longer loops; Symbol
 ranges and upto match CRuby. Smokes and subcommands are unchanged.
+
+## 2026-11-10: native autoload (mruby branch `autoload`, not yet upstream)
+
+Module#autoload/#autoload? and Kernel#autoload in the mruby VM
+(src/variable.c): a pending autoload is a sentinel stored as the constant,
+so it shadows outer names the way CRuby's does; `module X`/`class X` load a
+pending X first; const_defined?/defined? see it without loading;
+defined?(A::B) loads A only. 24 probes match CRuby (scratchpad al.rb), plus
+16 tests in mruby's test/t/autoload.rb. With the submodule checked out on the
+branch, picoruby_on_rails/autoload.rb no longer loads (it is guarded by
+`Module.method_defined?(:autoload)`), and smokes and subcommands stay green.
+Two things it surfaced:
+- picoruby-require loaded a file again when it was required while still
+  loading (rails-compat da501923); `class Errors` in active_model/errors.rb
+  reached ActiveModel's autoload for Errors and recursed.
+- Date came from the shim's eager loading; CRuby gets it from time.rb, so
+  require "time" now brings in date (PATCHES).
+`rails test` (26) now boots and loads the tests (under the shim it died at
+boot on "superclass mismatch for ActionController::Metal"), then hits a
+PicoRuby bug: picoruby-machine's Signal.trap does not know mruby-signal's
+signals (Signal.list has 33, Signal::LIST 4), signum raises, and its bare
+`raise` is Signal.raise, which recurses into SystemStackError. Not
+autoload's; next to fix. Not like CRuby: autoload? is not nil for a feature
+already in $LOADED_FEATURES (core has no feature list).
