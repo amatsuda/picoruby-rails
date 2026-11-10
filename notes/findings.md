@@ -885,3 +885,12 @@ shim says 1 processor on purpose, since process parallelization needs fork
 and drb/unix. Under the const_missing shim rails test still dies at boot
 (superclass mismatch for ActionController::Metal), so autoload is what
 unlocks it.
+
+## 2026-11-10: autoload upstream
+
+mruby/mruby#7798 merged (15e41abf6), with two follow-ups by matz: a
+NotImplementedError naming the missing Kernel#require (PicoRuby has one), and
+a flag that skips the autoload check until Module#autoload is first called.
+Submodule bumped to 94a623b84 (rails-compat 2e4bea87); the const_missing
+shim picoruby_on_rails/autoload.rb is deleted. Smokes, subcommands and
+`rails test` are as on the branch.

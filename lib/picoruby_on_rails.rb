@@ -61,7 +61,6 @@ require "picoruby_on_rails/env" unless ENV.respond_to?(:to_h)
 require "picoruby_on_rails/random" if Object.const_defined?(:Random)
 require "picoruby_on_rails/fiber_storage" if Object.const_defined?(:Fiber)
 require(Thread.respond_to?(:__por_set_main) ? "picoruby_on_rails/monitor" : "picoruby_on_rails/monitor_sync") unless Object.const_defined?(:Monitor)
-require "picoruby_on_rails/autoload" unless Module.method_defined?(:autoload)
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
