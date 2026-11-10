@@ -831,3 +831,11 @@ Smokes and subcommands are unchanged. Not in this mruby yet: #7796
 (String#upto stopped early, "a".upto("aa") gave ["a"]) and #7797 (a
 range of symbols via String#upto; on this mruby (:"".. :a).each loops,
 since #7790 merged without it).
+
+## 2026-11-10: #7796 and #7797 merged
+
+mruby bumped to bf76fc50b (rails-compat d22827f4), which also has Matz's
+follow-up: String#upto counts by number only when both ends are all
+digits ("1.9".upto("2.1") had given "001", "002"). No shim depended on
+either PR, so nothing is dropped. (:"".. :a).each no longer loops; Symbol
+ranges and upto match CRuby. Smokes and subcommands are unchanged.
