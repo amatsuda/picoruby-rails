@@ -1,12 +1,12 @@
-# File.readable?, File.executable?, File.mtime, File.ftype and the rest of
-# CRuby's FileTest that mruby-io leaves out, over File::Stat from
-# mruby-file-stat (build_config.rb builds it in). Rails' app generator
-# asks File.executable? of the binstubs it writes. A predicate is false
+# File.readable_real?, File.ftype and the rest of CRuby's FileTest that
+# mruby-io leaves out, over File::Stat from mruby-file-stat (build_config.rb
+# builds it in). mruby-io has readable?, writable? and executable? since
+# mruby/mruby#7793. A predicate is false
 # for a path that is not there, as in CRuby; a reader raises.
 module PicoRubyOnRails
   module FileTest
     PREDICATES = %i[
-      readable? readable_real? writable? writable_real? executable? executable_real?
+      readable_real? writable_real? executable_real?
       owned? grpowned? setuid? setgid? sticky? chardev? blockdev?
     ]
     # these answer an Integer or nil instead of true or false

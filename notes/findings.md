@@ -819,3 +819,15 @@ lacks: a Pathname as a Dir.glob pattern (CRuby takes one) and the
 encoding options on the File readers and writers. Smokes and subcommands
 are unchanged. Aside: a PicoRuby script whose last value is an Exception
 object exits 1 as if it had been raised (`RuntimeError.new("x")` alone).
+
+## 2026-11-10: #7789-#7795 merged
+
+mruby bumped to 02856691f (rails-compat 9694c5c2). Gone from the shims:
+Symbol#succ, SystemExit#success?, Kernel#warn and #pp, NameError#receiver,
+the dormant Exception#cause (native since #7757), readable?/writable?/
+executable? in file_test.rb, and the to_path conversion in file_path.rb,
+which now only strips encoding options (module renamed EncodingArgs).
+Smokes and subcommands are unchanged. Not in this mruby yet: #7796
+(String#upto stopped early, "a".upto("aa") gave ["a"]) and #7797 (a
+range of symbols via String#upto; on this mruby (:"".. :a).each loops,
+since #7790 merged without it).

@@ -1,23 +1,7 @@
-# mruby-io takes a Pathname (anything with to_path) as a path since
-# mruby/mruby#7787, but Dir.glob still wants its patterns as Strings, and
-# the File readers and writers take no encoding options.
+# The File readers and writers take no encoding options in mruby-io.
+# (Pathname arguments need nothing here since mruby/mruby#7787 and #7789.)
 module PicoRubyOnRails
-  module ToPathArgs
-    def self.convert(args)
-      i = 0
-      n = args.size
-      while i < n
-        a = args[i]
-        if Array === a
-          args[i] = convert(a.dup)
-        elsif !(String === a) && a.respond_to?(:to_path)
-          args[i] = a.to_path
-        end
-        i += 1
-      end
-      args
-    end
-
+  module EncodingArgs
     # mruby has UTF-8 and binary only: the encoding options go, and so
     # does the :enc part of a mode such as "r:UTF-8" or "rb:BOM|UTF-8"
     ENCODING_KEYS = [:external_encoding, :internal_encoding, :encoding]
@@ -41,8 +25,7 @@ module PicoRubyOnRails
       names.each do |m|
         next unless klass.respond_to?(m)
         mod.__send__(:define_method, m) do |*args, **kw, &blk|
-          ToPathArgs.convert(args)
-          kw = ToPathArgs.strip_encoding(args, kw)
+          kw = EncodingArgs.strip_encoding(args, kw)
           kw.empty? ? super(*args, &blk) : super(*args, **kw, &blk)
         end
       end
@@ -51,5 +34,4 @@ module PicoRubyOnRails
   end
 end
 
-PicoRubyOnRails::ToPathArgs.wrap(File, %i[read write binread binwrite open new foreach readlines])
-PicoRubyOnRails::ToPathArgs.wrap(Dir, %i[glob []])
+PicoRubyOnRails::EncodingArgs.wrap(File, %i[read write binread binwrite open new foreach readlines])
