@@ -4,8 +4,7 @@ class Thread
   # Ruby 3.2's Thread.each_caller_location, with the start and length Ruby
   # 3.4 added; a Location per frame above the caller, nearest first.
   def self.each_caller_location(start = 1, length = nil)
-    # mruby's caller_locations takes no nil length
-    locs = length ? caller_locations(start + 1, length) : caller_locations(start + 1)
+    locs = caller_locations(start + 1, length)
     return nil if locs.nil?
     i = 0
     n = locs.size

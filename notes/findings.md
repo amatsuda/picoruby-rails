@@ -905,3 +905,7 @@ caller and caller_locations take no nil length (CRuby does), so the shim
 passes one only when given. The old shim could not stay: it reopened
 Thread::Backtrace as a module (a class natively) and its method_defined?
 guard does not see the private native caller_locations. Verify unchanged.
+
+mruby/mruby#7802 merged (f81a6da18): caller and caller_locations take a nil
+length. Submodule bumped; Thread.each_caller_location passes its length
+straight through. Verify unchanged.
