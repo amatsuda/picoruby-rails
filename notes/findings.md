@@ -852,7 +852,7 @@ branch, picoruby_on_rails/autoload.rb no longer loads (it is guarded by
 `Module.method_defined?(:autoload)`), and smokes and subcommands stay green.
 Two things it surfaced:
 - picoruby-require loaded a file again when it was required while still
-  loading (rails-compat da501923); `class Errors` in active_model/errors.rb
+  loading (rails-compat 2ce5209c); `class Errors` in active_model/errors.rb
   reached ActiveModel's autoload for Errors and recursed.
 - Date came from the shim's eager loading; CRuby gets it from time.rb, so
   require "time" now brings in date (PATCHES).
@@ -863,3 +863,25 @@ signals (Signal.list has 33, Signal::LIST 4), signum raises, and its bare
 `raise` is Signal.raise, which recurses into SystemStackError. Not
 autoload's; next to fix. Not like CRuby: autoload? is not nil for a feature
 already in $LOADED_FEATURES (core has no feature list).
+
+## 2026-11-10: rails test passes like CRuby
+
+On native autoload, with three PicoRuby fixes (rails-compat):
+- 8ce2226b picoruby-machine: Signal.trap("INFO") (minitest's info handler)
+  raised for a signal only mruby-signal lists, and the bare raise in
+  Signal.signum was Signal.raise, so it recursed into SystemStackError.
+- 8772d6f0 picoruby-marshal: dumps objects (o), exceptions (mesg/bt),
+  marshal_dump (U), _dump (u), classes and modules (c/m) in CRuby's format;
+  minitest Marshal.dumps every unexpected exception. CRuby loads what it
+  dumps. No object links: a self-referring object raises ArgumentError.
+- a095e0bb build_config: mruby-proc-binding, for assert_difference's
+  eval(expr, block.binding).
+Subcommand 26 now runs the 7 tests with CRuby's result (6 pass, the destroy
+test hits the same FOREIGN KEY error). The 16 diff lines left: seed and
+test order, timing, mruby's backtrace labels (`in destroy` for CRuby's
+`in 'PostsController#destroy'`), and the "Running 7 tests in a single
+process" line, which Rails prints only for more than one worker: the Etc
+shim says 1 processor on purpose, since process parallelization needs fork
+and drb/unix. Under the const_missing shim rails test still dies at boot
+(superclass mismatch for ActionController::Metal), so autoload is what
+unlocks it.
