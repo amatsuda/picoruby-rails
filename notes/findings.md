@@ -810,3 +810,12 @@ mruby-dir now depends on mruby-io), #7787 to_path for path arguments,
 file_path.rb and File.mtime in io_class.rb stand in until they merge.
 CRuby 4.1 compares a [set] character with the next one under
 FNM_CASEFOLD ([a] misses "A"); #7785 does not copy that.
+
+## 2026-11-10: #7785-#7788 merged
+
+mruby bumped to 1de7c48ec (rails-compat 13214740). fnmatch.rb,
+dir.rb and io_class.rb are gone; file_path.rb keeps only what mruby still
+lacks: a Pathname as a Dir.glob pattern (CRuby takes one) and the
+encoding options on the File readers and writers. Smokes and subcommands
+are unchanged. Aside: a PicoRuby script whose last value is an Exception
+object exits 1 as if it had been raised (`RuntimeError.new("x")` alone).

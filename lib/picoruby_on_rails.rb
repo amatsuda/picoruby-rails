@@ -44,9 +44,6 @@ require "picoruby_on_rails/warning" unless Object.const_defined?(:Warning)
 require "picoruby_on_rails/encoding"
 require "picoruby_on_rails/weak_map"
 require "picoruby_on_rails/unicode_normalize"
-require "picoruby_on_rails/dir"
-require "picoruby_on_rails/fnmatch"
-require "picoruby_on_rails/io_class"
 require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.respond_to?(:popen)
 require "picoruby_on_rails/file_test" if Object.const_defined?(:File) && File.const_defined?(:Stat)
 require "picoruby_on_rails/file_path"

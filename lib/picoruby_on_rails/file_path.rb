@@ -1,7 +1,6 @@
-# File and Dir class methods with a path that is a Pathname (or anything
-# with to_path), as CRuby takes them; mruby-io wants a String. Rails passes
-# Pathnames to File.join, File.exist?, Dir.glob and the rest everywhere.
-# The to_path part is sent as mruby/mruby#7787.
+# mruby-io takes a Pathname (anything with to_path) as a path since
+# mruby/mruby#7787, but Dir.glob still wants its patterns as Strings, and
+# the File readers and writers take no encoding options.
 module PicoRubyOnRails
   module ToPathArgs
     def self.convert(args)
@@ -9,7 +8,11 @@ module PicoRubyOnRails
       n = args.size
       while i < n
         a = args[i]
-        args[i] = a.to_path if !(String === a) && a.respond_to?(:to_path)
+        if Array === a
+          args[i] = convert(a.dup)
+        elsif !(String === a) && a.respond_to?(:to_path)
+          args[i] = a.to_path
+        end
         i += 1
       end
       args
@@ -48,12 +51,5 @@ module PicoRubyOnRails
   end
 end
 
-PicoRubyOnRails::ToPathArgs.wrap(File, %i[
-  join exist? file? directory? readable? writable? executable? size size? zero? empty?
-  read write binread binwrite open new foreach readlines expand_path absolute_path realpath
-  dirname basename extname split mtime atime ctime stat lstat symlink? delete unlink rename
-  chmod utime ftype fnmatch fnmatch? path
-])
-PicoRubyOnRails::ToPathArgs.wrap(Dir, %i[
-  glob [] exist? entries children each_child foreach mkdir rmdir delete unlink chdir empty? open new
-])
+PicoRubyOnRails::ToPathArgs.wrap(File, %i[read write binread binwrite open new foreach readlines])
+PicoRubyOnRails::ToPathArgs.wrap(Dir, %i[glob []])
