@@ -909,3 +909,15 @@ guard does not see the private native caller_locations. Verify unchanged.
 mruby/mruby#7802 merged (f81a6da18): caller and caller_locations take a nil
 length. Submodule bumped; Thread.each_caller_location passes its length
 straight through. Verify unchanged.
+
+## 2026-11-11: named captures, to_f, coerce upstream
+
+mruby/mruby#7803 (named captures bound to locals) and #7805 (to_f of a
+Numeric where a Float is needed) merged. #7804 (coerce) was closed by matz
+in favor of 9e7bbb366: the protocol costs every Integer/Float operator on a
+microcontroller, so it is the opt-in gem mruby-coerce (MRB_USE_COERCE),
+in full-core only. rails-compat 90db121f bumps mruby to 0fb57ce20 and
+d09707ea adds mruby-coerce to the host build: 2 * 1.day and 1.5 * 1.hour
+give the Durations CRuby gives. Named captures reach PicoRuby only with
+picoruby/mruby-compiler2's next sync from mruby (daily workflow; its last
+sync, #76, is from 0615fa725, before #7803). Verify unchanged.
