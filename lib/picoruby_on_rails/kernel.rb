@@ -39,15 +39,15 @@ module Kernel
     end
   end
 
-  # at_exit: PicoRuby has none. The hooks are kept here, and bin/por runs
-  # them when the program is over (PicoRubyOnRails.run_at_exit), as CRuby
-  # does: minitest runs the tests from one.
-  unless method_defined?(:at_exit) || private_method_defined?(:at_exit)
-    def at_exit(&block)
-      raise ArgumentError, "called without a block" unless block
-      PicoRubyOnRails::AT_EXIT << block
-      block
-    end
+  # at_exit: the hooks are kept here, and bin/por runs them when the
+  # program is over (PicoRubyOnRails.run_at_exit), as CRuby does: minitest
+  # runs the tests from one. This takes the place of mruby-exit's at_exit,
+  # which runs its blocks as the state is closed, and the picoruby command
+  # does not close it.
+  def at_exit(&block)
+    raise ArgumentError, "called without a block" unless block
+    PicoRubyOnRails::AT_EXIT << block
+    block
   end
 
   unless method_defined?(:__dir__)

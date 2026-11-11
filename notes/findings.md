@@ -921,3 +921,17 @@ d09707ea adds mruby-coerce to the host build: 2 * 1.day and 1.5 * 1.hour
 give the Durations CRuby gives. Named captures reach PicoRuby only with
 picoruby/mruby-compiler2's next sync from mruby (daily workflow; its last
 sync, #76, is from 0615fa725, before #7803). Verify unchanged.
+
+## 2026-11-11: set_temporary_name, at_exit, fiber storage upstream
+
+mruby/mruby#7806 (Module#set_temporary_name), #7807 (Kernel#at_exit) and
+#7808 (Fiber[], Fiber[]=, Fiber#storage) merged; matz moved at_exit wholly
+into mruby-exit (102ee568a): the blocks run as the state is closed, through
+mrb_state_atexit, and a block that raises ends the process with exit().
+rails-compat bumps mruby to 102ee568a. The set_temporary_name and fiber
+storage shims are gone. The at_exit shim stays and now replaces the native
+one: the picoruby command never closes the state (mrb_close is commented
+out, "TODO: fix segv") and leaves through exit() on SystemExit, so native
+blocks would never run, and bin/por runs the shim's. To drop it, the
+picoruby command has to close the state on the way out, SystemExit
+included. Verify unchanged; rails test runs its tests as before.
