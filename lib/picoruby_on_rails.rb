@@ -38,7 +38,6 @@ end
 require "picoruby_on_rails/kernel"
 require "picoruby_on_rails/caller_locations"
 require "picoruby_on_rails/module"
-require "picoruby_on_rails/symbol"
 require "picoruby_on_rails/toplevel_binding" unless Object.const_defined?(:TOPLEVEL_BINDING)
 require "picoruby_on_rails/warning" unless Object.const_defined?(:Warning)
 require "picoruby_on_rails/encoding"
@@ -46,7 +45,6 @@ require "picoruby_on_rails/weak_map"
 require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.respond_to?(:popen)
 require "picoruby_on_rails/file_test" if Object.const_defined?(:File) && File.const_defined?(:Stat)
-require "picoruby_on_rails/file_path"
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 # Only shim what the build really lacks, so a PicoRuby that gains a feature
 # keeps its own implementation.

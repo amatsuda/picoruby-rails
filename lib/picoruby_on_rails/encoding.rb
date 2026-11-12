@@ -1,12 +1,9 @@
-# Encoding constants beyond mruby-encoding's UTF_8 and ASCII_8BIT.
+# Encoding constants beyond mruby-encoding's UTF_8, ASCII_8BIT, US_ASCII and
+# ASCII.
 #
 # mruby-encoding represents an encoding as its name String (Encoding::UTF_8
-# is "UTF-8"), and defines only the two it supports. Code that merely names
-# other encodings (Active Support's transliterate lists US_ASCII and GB18030)
-# gets the name String here. Candidate for mruby-encoding: Encoding::US_ASCII
-# at least, as every String of ASCII bytes is also US-ASCII.
-Encoding.const_set(:US_ASCII, "US-ASCII".freeze) unless Encoding.const_defined?(:US_ASCII)
-Encoding.const_set(:ASCII, Encoding::US_ASCII) unless Encoding.const_defined?(:ASCII)
+# is "UTF-8"). Code that merely names other encodings (Active Support's
+# transliterate lists GB18030) gets the name String here.
 # the version of CRuby's unicode_normalize tables on the load path
 Encoding.const_set(:UNICODE_VERSION, "17.0.0".freeze) unless Encoding.const_defined?(:UNICODE_VERSION)
 unless Encoding.respond_to?(:__por_names)

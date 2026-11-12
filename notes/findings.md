@@ -935,3 +935,16 @@ out, "TODO: fix segv") and leaves through exit() on SystemExit, so native
 blocks would never run, and bin/por runs the shim's. To drop it, the
 picoruby command has to close the state on the way out, SystemExit
 included. Verify unchanged; rails test runs its tests as before.
+
+## 2026-11-12: Symbol#encoding, encoding options, FileTest upstream
+
+mruby/mruby#7811 (Symbol#encoding, Encoding::ASCII) and #7816 (an encoding
+named in a mode or in encoding:/external_encoding:, BOM|) merged. #7817
+(FileTest) was closed by matz in favor of a gem: the predicates cost
+~6.5 KB of text that most embedders never call, so they are mruby-io-ftype
+(0f2cfd1dc, in full-core only), with the port side kept in mruby-io
+(e9297ab07). rails-compat bumps mruby to 9cb462649 and adds
+mruby-io-ftype to the host build. Gone: symbol.rb, file_path.rb (the
+EncodingArgs that stripped encoding options), the US_ASCII/ASCII lines of
+encoding.rb, and all of file_test.rb but File.birthtime, which neither
+mruby-io nor the gem has. Verify unchanged.
