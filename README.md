@@ -22,6 +22,15 @@ bin/build-picoruby                # MRUBY_CONFIG=$PWD/build_config.rb rake -j8, 
 bin/build-picoruby clean          # any rake arguments
 ```
 
+PicoRuby links OpenSSL. On macOS with Homebrew's `openssl@3`, which is not on the compiler's
+default paths, the link fails with `ld: library 'ssl' not found` unless the build is told
+where it is:
+
+```console
+export LDFLAGS=-L/opt/homebrew/opt/openssl@3/lib
+export CFLAGS=-I/opt/homebrew/opt/openssl@3/include
+```
+
 `bin/por` uses `build/bin/picoruby` when it is there, PicoRuby's own `bin/picoruby` when
 not. `PICORUBY_ROOT` names the PicoRuby checkout and `MRUBY_FILE_STAT` the mruby-file-stat
 one (default `../../ksss/mruby-file-stat` from here). mruby gems have no package registry:
