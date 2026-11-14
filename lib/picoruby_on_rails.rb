@@ -41,6 +41,11 @@ require "picoruby_on_rails/module"
 require "picoruby_on_rails/toplevel_binding" unless Object.const_defined?(:TOPLEVEL_BINDING)
 require "picoruby_on_rails/warning" unless Object.const_defined?(:Warning)
 require "picoruby_on_rails/encoding"
+begin
+  Dir.children(".", encoding: nil)
+rescue ArgumentError
+  require "picoruby_on_rails/dir"
+end
 require "picoruby_on_rails/weak_map"
 require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.respond_to?(:popen)
