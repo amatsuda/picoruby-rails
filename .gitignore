@@ -1,7 +1,17 @@
+# examples/blog, as the .gitignore `rails new` writes without --skip-git
+examples/blog/.env
 examples/blog/log/*
 !examples/blog/log/.keep
-examples/blog/tmp/
+examples/blog/tmp/*
+!examples/blog/tmp/.keep
+!examples/blog/tmp/pids/
+examples/blog/tmp/pids/*
+!examples/blog/tmp/pids/.keep
+!examples/blog/tmp/storage/
+examples/blog/tmp/storage/*
+!examples/blog/tmp/storage/.keep
 examples/blog/storage/*
 !examples/blog/storage/.keep
+examples/blog/config/master.key
 /build/
 /build_config.rb.lock
