@@ -53,16 +53,24 @@ bin/prails -v                     # prails: the rails command, run on PicoRuby
 bin/prails new myapp --skip-bundle --skip-git        # a new app, as CRuby's rails new writes it
 ```
 
-`examples/blog` is a small app laid out as `rails new` would: posts you can create,
-validate and delete through a form. `bin/prails` is the `rails` command the rails gem
+`examples/blog` is what `rails new blog --minimal --skip-bundle --skip-git` and `rails
+generate scaffold Post title:string body:text` write, run on PicoRuby through
+`bin/prails`, one commit per step, followed by what the in-memory database needs:
+`:memory:` for development and test in `config/database.yml`, `db/schema.rb` (from
+`rails db:migrate`) loaded at the end of `config/environment.rb`, and the checks for
+pending migrations off (`migration_error` in development, `maintain_test_schema` in test),
+since each opens a connection of its own, to a new, empty database. `bin/serve
+examples/blog` serves its posts at http://127.0.0.1:3000/posts, and `(cd examples/blog &&
+../../bin/prails test)` runs the scaffold's tests.
+
+`bin/prails` is the `rails` command the rails gem
 installs, run on PicoRuby through `bin/por`: as on CRuby, inside an app (or any directory
 under one) it runs the app's own `bin/rails`, a stock binstub, in the same process
 (`patches/app_loader.rb`; Rails would exec a new Ruby). Put this `bin/` on `PATH` to type
-`prails server` (and `-p PORT`, `-b HOST`). Running the app's `bin/rails` directly uses
-CRuby. Rackup's default handler is the PicoRuby one (`lib/rackup/handler/picoruby.rb`, made the default by
-`patches/rackup_handler.rb`). The host build opens only in-memory SQLite databases, so
-`config/environment.rb` loads `db/schema.rb` at boot and the data lasts as long as the
-server. The server (`lib/picoruby_on_rails/http_server.rb`) handles one request at a time,
+`prails server` (and `-p PORT`, `-b HOST`). The app's binstubs say `#!/usr/bin/env
+picoruby`, as Rails writes them on PicoRuby: with this `bin/` first on `PATH`, running
+`bin/rails` directly goes through `bin/picoruby`, which is `bin/por`. Rackup's default handler is the PicoRuby one (`lib/rackup/handler/picoruby.rb`, made the default by
+`patches/rackup_handler.rb`). The data lasts as long as the server. The server (`lib/picoruby_on_rails/http_server.rb`) handles one request at a time,
 one per connection.
 
 Environment: `PICORUBY` (binary, default `build/bin/picoruby`, else PicoRuby's `bin/picoruby`),

@@ -948,3 +948,37 @@ mruby-io-ftype to the host build. Gone: symbol.rb, file_path.rb (the
 EncodingArgs that stripped encoding options), the US_ASCII/ASCII lines of
 encoding.rb, and all of file_test.rb but File.birthtime, which neither
 mruby-io nor the gem has. Verify unchanged.
+
+## 2026-11-14: examples/blog generated with rails new and a scaffold
+
+The hand-written examples/blog is replaced with what `bin/prails new blog
+--minimal --skip-bundle --skip-git` and `bin/prails generate scaffold Post
+title:string body:text` write, one commit per step and per follow-up. They
+write what CRuby's rails new writes, but for two things Rails decides by
+engine: the binstubs' shebang names `picoruby` (RbConfig's
+ruby_install_name), and the Gemfile leaves out the debug group
+(`RUBY_ENGINE == "ruby"` in the template). `bin/prails db:migrate` migrates
+and dumps db/schema.rb.
+
+- **Shim:** `rails new` stopped in `chmod` on bin/: FileUtils (`Entry_#entries`)
+  calls `Dir.children(path, encoding: ...)`, and mruby-dir's Dir.children,
+  entries, each_child and foreach take the path alone. dir.rb takes the
+  option and ignores it. Candidate for mruby-dir, as #7816 was for mruby-io.
+- **Gotcha:** a first-line comment with `encoding:` in it ("take encoding:,
+  as ...") is a magic comment to Prism, and the file does not compile
+  ("unknown or invalid encoding in the magic comment").
+- **Not a bug:** `g scaffold Task` is refused as a name already taken:
+  mruby-task defines ::Task.
+- **App side:** development's and test's databases are `:memory:` and
+  config/environment.rb loads db/schema.rb after initialize!. The checks for
+  pending migrations are off, `migration_error` in development and
+  `maintain_test_schema` in test: each opens a connection of its own, which
+  with `:memory:` is a new, empty database, so every page (and `rails test`)
+  was ActiveRecord::PendingMigrationError. CRuby would do the same with an
+  in-memory database.
+
+`bin/serve examples/blog`: index, new, create, show, edit, update, destroy
+all go through the scaffold's forms and redirects as on CRuby. The forms carry
+no authenticity_token: edge Rails checks Sec-Fetch-Site/Origin, and a
+cross-site POST is refused (422). `bin/prails test` runs the scaffold's 7
+tests (11 assertions), all passing.
