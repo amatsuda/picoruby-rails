@@ -977,7 +977,7 @@ and dumps db/schema.rb.
   was ActiveRecord::PendingMigrationError. CRuby would do the same with an
   in-memory database.
 
-`bin/serve examples/blog`: index, new, create, show, edit, update, destroy
+`prails s` in examples/blog: index, new, create, show, edit, update, destroy
 all go through the scaffold's forms and redirects as on CRuby. The forms carry
 no authenticity_token: edge Rails checks Sec-Fetch-Site/Origin, and a
 cross-site POST is refused (422). `bin/prails test` runs the scaffold's 7

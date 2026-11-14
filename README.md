@@ -44,11 +44,10 @@ bin/por active_support            # require a library under PicoRuby with the sh
 bin/por path/to/script.rb         # run a script
 POR_TRACE=1 bin/por zeitwerk      # print every require, to locate hangs
 bin/compile-survey activesupport  # compile every .rb of a framework with mrbc
-bin/serve examples/blog           # serve a Rails app over HTTP: http://127.0.0.1:3000
-bin/serve path/to/app 8080        # any directory with a config.ru, on another port
-POR_RAISE=1 bin/serve examples/blog  # exceptions to the server log instead of the 500 page
 bin/prails -v                     # prails: the rails command, run on PicoRuby
-(cd examples/blog && ../../bin/prails server)       # the same app through `rails server`
+(cd examples/blog && ../../bin/prails s)            # serve the app: http://127.0.0.1:3000/posts
+(cd examples/blog && ../../bin/prails s -p 8080)    # on another port
+(cd examples/blog && POR_RAISE=1 ../../bin/prails s)  # exceptions to the server log, not the 500 page
 (cd examples/blog && ../../bin/prails g scaffold Comment body:text)
 bin/prails new myapp --skip-bundle --skip-git        # a new app, as CRuby's rails new writes it
 ```
@@ -59,9 +58,9 @@ generate scaffold Post title:string body:text` write, run on PicoRuby through
 `:memory:` for development and test in `config/database.yml`, `db/schema.rb` (from
 `rails db:migrate`) loaded at the end of `config/environment.rb`, and the checks for
 pending migrations off (`migration_error` in development, `maintain_test_schema` in test),
-since each opens a connection of its own, to a new, empty database. `bin/serve
-examples/blog` serves its posts at http://127.0.0.1:3000/posts, and `(cd examples/blog &&
-../../bin/prails test)` runs the scaffold's tests.
+since each opens a connection of its own, to a new, empty database. `prails s` in
+`examples/blog` serves its posts at http://127.0.0.1:3000/posts, and `prails test` runs
+the scaffold's tests.
 
 `bin/prails` is the `rails` command the rails gem
 installs, run on PicoRuby through `bin/por`: as on CRuby, inside an app (or any directory
