@@ -982,3 +982,27 @@ all go through the scaffold's forms and redirects as on CRuby. The forms carry
 no authenticity_token: edge Rails checks Sec-Fetch-Site/Origin, and a
 cross-site POST is refused (422). `bin/prails test` runs the scaffold's 7
 tests (11 assertions), all passing.
+
+## 2026-11-14: CRuby's time.rb, for Time#httpdate
+
+The scaffold's show page loads /icon.png and /icon.svg, which
+ActionDispatch::Static serves with Rack::Files, and that calls
+`File.mtime(path).httpdate`: NoMethodError. Time#httpdate is CRuby's
+time.rb, which never loaded: `require "time"` finds picoruby-time, built
+in, and answers false. patches/time.rb loads it after `require "time"`.
+
+- **mruby compiler:** time.rb does not compile as it is. Its
+  `# shareable_constant_value: literal` comment makes Prism wrap each
+  constant write in a PM_SHAREABLE_CONSTANT_NODE, which codegen does not
+  implement ("Not implemented: PM_SHAREABLE_CONSTANT_NODE"). The patch
+  compiles it without the comment, which only matters to Ractors.
+- **mruby compiler:** `break` inside `begin ... end until true` (or
+  `end while false`) raises LocalJumpError: codegen compiles a do-while
+  whose condition is known to end it as the body alone, with no loop for
+  break, next or redo. Time.parse and Time.strptime go through make_time,
+  which has such a loop, so they still raise.
+
+Both are in mruby's mruby-compiler as in PicoRuby's mruby-compiler2.
+With the patch, httpdate, rfc2822, xmlschema, iso8601, Time.httpdate,
+Time.rfc2822 and Time.iso8601 answer as CRuby's do; the icons and the
+stylesheet are served, and a conditional GET is 304.

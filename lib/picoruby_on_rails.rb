@@ -77,9 +77,9 @@ module PicoRubyOnRails
     "action_view/helpers/tags/base" => "picoruby_on_rails/patches/tags_base",
     "rails/application/configuration" => "picoruby_on_rails/patches/erb_implementation",
     "rails/source_annotation_extractor" => "picoruby_on_rails/patches/source_annotation_extractor",
-    # CRuby's time.rb requires date, and Rack (rack/utils) counts on that
-    # for Date; picoruby-time is built in and loads no date.
-    "time" => "date",
+    # CRuby's time.rb, which picoruby-time (built in) keeps from loading;
+    # it requires date, and Rack (rack/utils) counts on that for Date
+    "time" => "picoruby_on_rails/patches/time",
   }
 
   # Built-in PicoRuby gems that share a name with a CRuby library on
