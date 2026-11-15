@@ -39,7 +39,6 @@ require "picoruby_on_rails/kernel"
 require "picoruby_on_rails/caller_locations"
 require "picoruby_on_rails/module"
 require "picoruby_on_rails/toplevel_binding" unless Object.const_defined?(:TOPLEVEL_BINDING)
-require "picoruby_on_rails/warning" unless Object.const_defined?(:Warning)
 require "picoruby_on_rails/encoding"
 begin
   Dir.children(".", encoding: nil)

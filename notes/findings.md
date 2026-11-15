@@ -1006,3 +1006,24 @@ Both are in mruby's mruby-compiler as in PicoRuby's mruby-compiler2.
 With the patch, httpdate, rfc2822, xmlschema, iso8601, Time.httpdate,
 Time.rfc2822 and Time.iso8601 answer as CRuby's do; the icons and the
 stylesheet are served, and a conditional GET is 304.
+
+## 2026-11-15: Warning, arity, compiler fixes upstream
+
+mruby/mruby#7821 (mruby-warning; Kernel#warn drops a warning whose category
+is off and goes through Warning.warn), #7822 (Proc#arity and Method#arity
+count keyword parameters), #7823 (break, next and redo in `begin ... end
+until true`) and #7824 (constants under shareable_constant_value) merged.
+rails-compat bumps mruby to 7ab828c1d, adds mruby-warning to the host
+build, and bumps mrbgems/mruby-compiler to picoruby/mruby-compiler2#77
+(fc353068a, the sync from mruby 67cbe80401df), which brings #7803: named
+captures now bind locals on PicoRuby. warning.rb is gone.
+
+#7823 and #7824 are in mruby's mruby-compiler only: mruby-compiler2's last
+sync predates them, so patches/time.rb still strips the magic comment, and
+Time.parse still raises LocalJumpError, until the next sync and its bump.
+Smokes as before; examples/blog's tests pass. The subcommand list (scratchpad
+sub/run.sh), run on a copy of examples/blog, exits 0 for each command but
+`test`, which fails on what the list's own generators add: `g job` writes a
+job test for an app without Active Job, and `g model Comment
+post:references` a fixture whose post the scaffold's destroy test cannot
+delete (FOREIGN KEY). CRuby would fail the same.
