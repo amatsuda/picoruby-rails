@@ -1059,3 +1059,17 @@ encoding-name constants and the String-as-Encoding methods (name,
 ascii_compatible?, dummy?). Unlike the shim, Encoding.default_external=
 takes only the names mruby-encoding knows. Smokes as before; examples/blog's
 tests pass.
+
+## 2026-11-16: private_constant, public_constant, deprecate_constant: upstream
+
+mruby/mruby#7833 merged: Module#private_constant, #public_constant and
+#deprecate_constant in core. A constant path (`Foo::X`, `self::X`) to a
+private constant raises CRuby's NameError or calls const_missing,
+`defined?` and `constants` leave it out, and lexical reads and const_get
+still see it. Reading a deprecated constant warns through mruby-warning
+when Warning[:deprecated] is true; a follow-up upstream (3a118cbfe) keeps
+deprecated constants out of the constant cache, so every read warns.
+
+rails-compat bumps mruby to 3a118cbfe. module.rb keeps only the
+ruby2_keywords no-op; concurrent-ruby's private_constant calls now really
+hide those constants. Smokes as before; examples/blog's tests pass.
