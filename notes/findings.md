@@ -1043,3 +1043,19 @@ mruby-random-urandom to the host build. The random.rb and dir.rb shims are
 gone: CRuby's securerandom.rb and random/formatter.rb load unchanged over the
 native ones, and FileUtils' chmod_R and rm_r pass encoding: to Dir.children
 natively. The smokes give the same counts as before.
+
+## 2026-11-16: TOPLEVEL_BINDING and String#encode: upstream
+
+mruby/mruby#7831 (TOPLEVEL_BINDING in mruby-binding: self main, private
+`def`, locals that `eval` adds kept across calls, the main script's own
+locals not shared) and #7832 (the opt-in gem mruby-encoding-transcode:
+String#encode and #encode! between UTF-8, ASCII-8BIT and US-ASCII with
+CRuby's options and messages, EncodingError and the Encoding:: errors, and
+Encoding.default_external/default_internal) merged.
+
+rails-compat bumps mruby to fd52343e9 and adds mruby-encoding-transcode to
+the host build. toplevel_binding.rb is gone, and encoding.rb keeps only the
+encoding-name constants and the String-as-Encoding methods (name,
+ascii_compatible?, dummy?). Unlike the shim, Encoding.default_external=
+takes only the names mruby-encoding knows. Smokes as before; examples/blog's
+tests pass.

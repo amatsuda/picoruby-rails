@@ -38,7 +38,6 @@ end
 require "picoruby_on_rails/kernel"
 require "picoruby_on_rails/caller_locations"
 require "picoruby_on_rails/module"
-require "picoruby_on_rails/toplevel_binding" unless Object.const_defined?(:TOPLEVEL_BINDING)
 require "picoruby_on_rails/encoding"
 require "picoruby_on_rails/weak_map"
 require "picoruby_on_rails/unicode_normalize"
