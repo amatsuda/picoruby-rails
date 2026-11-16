@@ -81,7 +81,7 @@ Environment: `PICORUBY` (binary, default `build/bin/picoruby`, else PicoRuby's `
 - `lib/picoruby_on_rails/*.rb` core shims (Thread/Mutex/Queue, Monitor, Set extras, autoload,
   Module visibility no-ops, Module#< for singleton classes, class_eval(String),
   caller_locations, Process, Hash#compare_by_identity, Symbol extras).
-- `lib/*.rb` stdlib stand-ins (`securerandom` over picoruby-rng, `stringio`, `strscan`,
-  `delegate`, `singleton`, `timeout`, `rbconfig`, `etc`, `tmpdir`, empty `thread`/`fiber`).
+- `lib/*.rb` stdlib stand-ins (`stringio`, `strscan`, `delegate`, `singleton`, `timeout`,
+  `rbconfig`, `etc`, `tmpdir`, empty `thread`/`fiber`).
 - `lib/picoruby_on_rails/patches/` temporary workarounds inside third-party gems, each tied to
   a pending PicoRuby/mruby fix.

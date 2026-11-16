@@ -1027,3 +1027,19 @@ sub/run.sh), run on a copy of examples/blog, exits 0 for each command but
 job test for an app without Active Job, and `g model Comment
 post:references` a fixture whose post the scaffold's destroy test cannot
 delete (FOREIGN KEY). CRuby would fail the same.
+
+## 2026-11-16: Random::Formatter, urandom and Dir encoding: upstream
+
+mruby/mruby#7827 (Kernel#warn passes category: by Warning.warn's arity),
+#7828 (Dir.new, entries, children and the rest take encoding:), #7829
+(Random::Formatter) and #7830 (mruby-random-urandom: Random.urandom over a
+new mrb_hal_urandom(), /dev/urandom on posix) merged. Matz then moved
+Random::Formatter out of mruby-random into the opt-in gem
+mruby-random-formatter (0cf1f7b57: 3.9 KB of text in every default build),
+so it goes the way of mruby-coerce.
+
+rails-compat bumps mruby to 0e19863ff and adds mruby-random-formatter and
+mruby-random-urandom to the host build. The random.rb and dir.rb shims are
+gone: CRuby's securerandom.rb and random/formatter.rb load unchanged over the
+native ones, and FileUtils' chmod_R and rm_r pass encoding: to Dir.children
+natively. The smokes give the same counts as before.

@@ -40,11 +40,6 @@ require "picoruby_on_rails/caller_locations"
 require "picoruby_on_rails/module"
 require "picoruby_on_rails/toplevel_binding" unless Object.const_defined?(:TOPLEVEL_BINDING)
 require "picoruby_on_rails/encoding"
-begin
-  Dir.children(".", encoding: nil)
-rescue ArgumentError
-  require "picoruby_on_rails/dir"
-end
 require "picoruby_on_rails/weak_map"
 require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.respond_to?(:popen)
@@ -60,7 +55,6 @@ end
 require "picoruby_on_rails/set" unless Object.const_defined?(:Set)
 require "picoruby_on_rails/try_convert"
 require "picoruby_on_rails/env" unless ENV.respond_to?(:to_h)
-require "picoruby_on_rails/random" if Object.const_defined?(:Random)
 require(Thread.respond_to?(:__por_set_main) ? "picoruby_on_rails/monitor" : "picoruby_on_rails/monitor_sync") unless Object.const_defined?(:Monitor)
 
 # Library-specific workarounds, applied right after the library loads.
