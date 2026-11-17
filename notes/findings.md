@@ -1073,3 +1073,18 @@ deprecated constants out of the constant cache, so every read warns.
 rails-compat bumps mruby to 3a118cbfe. module.rb keeps only the
 ruby2_keywords no-op; concurrent-ruby's private_constant calls now really
 hide those constants. Smokes as before; examples/blog's tests pass.
+
+## 2026-11-18: ObjectSpace::WeakMap and WeakKeyMap: upstream
+
+mruby/mruby#7837 merged: the opt-in gem mruby-objectspace-weakmap, with
+ObjectSpace::WeakMap (keys and values held weakly, keys by identity) and
+ObjectSpace::WeakKeyMap (keys held weakly, by eql? and hash; values held
+as long as their keys), on weak tables in the GC. A follow-up upstream
+(961fb6192) builds the weak tables only when the gem is in the build
+(MRB_USE_GC_WEAK). Testing it under AddressSanitizer turned up a
+use-after-free in Array#delete_at, fixed in #7836.
+
+rails-compat bumps mruby to 961fb6192 and adds mruby-objectspace-weakmap
+to the host build. The WeakMap and WeakKeyMap shims are gone, so their
+entries are now really collected; weak_map.rb is now finalizer.rb, with
+only the define_finalizer stub.
