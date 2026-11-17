@@ -46,15 +46,11 @@ require "picoruby_on_rails/file_test" if Object.const_defined?(:File) && File.co
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 # Only shim what the build really lacks, so a PicoRuby that gains a feature
 # keeps its own implementation.
-# Threads run on mruby-task where the build has it (the host VM does);
-# without it they run their block at once
-unless Object.const_defined?(:Mutex)
-  require Object.const_defined?(:Task) && Task.respond_to?(:current) ? "picoruby_on_rails/thread" : "picoruby_on_rails/thread_sync"
-end
-require "picoruby_on_rails/set" unless Object.const_defined?(:Set)
+# Threads run on mruby-task
+require "picoruby_on_rails/thread" unless Object.const_defined?(:Mutex)
 require "picoruby_on_rails/try_convert"
 require "picoruby_on_rails/env" unless ENV.respond_to?(:to_h)
-require(Thread.respond_to?(:__por_set_main) ? "picoruby_on_rails/monitor" : "picoruby_on_rails/monitor_sync") unless Object.const_defined?(:Monitor)
+require "picoruby_on_rails/monitor" unless Object.const_defined?(:Monitor)
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
