@@ -1105,3 +1105,10 @@ to the host build. finalizer.rb is gone, so Action View's finalizers for
 inline templates now really run. The picoruby command never calls
 mrb_close() (commented out with "TODO: fix segv" in picoruby.c), so neither
 at_exit blocks nor the finalizers left to the exit run there.
+
+lib/delegate.rb is now CRuby's own delegate.rb (0.7.0, from Ruby
+4.1.0dev e6e232d5fa), unchanged, in place of the method_missing shim.
+SimpleDelegator#__getobj__ asks `defined?(@delegate_sd_obj)`, which
+recursed through Delegator#method_missing before #7838; it needs only
+the ruby2_keywords no-op from module.rb. A probe of SimpleDelegator,
+DelegateClass, ==, eql?, respond_to?, dup and method answers as CRuby.
