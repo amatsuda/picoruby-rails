@@ -1123,3 +1123,16 @@ which evaluated it with the magic comment stripped, is gone: "time" is in
 PREFER_FILE, and `require "time"` takes the file over picoruby-time.
 Time.parse and Time.strptime, which raised LocalJumpError before, answer
 as CRuby's.
+
+## 2026-11-18: at_exit is mruby-exit's
+
+The picoruby command closes the state at exit now (rails-compat
+d9d9f004): it never called mrb_close(), which segfaulted because main()
+freed the program's irep with mrc_irep_free() while an at_exit block made
+from it was alive, and cleanup() freed the argument buffers after the
+close. A SystemExit is no longer turned into exit() at once either, so
+mruby-exit's at_exit blocks run as the state is closed, with `$!` set, as
+do the finalizers of the objects still alive. Kernel#at_exit in kernel.rb,
+PicoRubyOnRails.run_at_exit and bin/por's begin/rescue that called it are
+gone. minitest runs the tests from its at_exit block as before, and a
+failing test or an uncaught exception still exits 1.
