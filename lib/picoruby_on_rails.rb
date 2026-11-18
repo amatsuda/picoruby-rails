@@ -48,7 +48,6 @@ require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 # Threads run on mruby-task
 require "picoruby_on_rails/thread" unless Object.const_defined?(:Mutex)
 require "picoruby_on_rails/try_convert"
-require "picoruby_on_rails/env" unless ENV.respond_to?(:to_h)
 require "picoruby_on_rails/monitor" unless Object.const_defined?(:Monitor)
 
 # Library-specific workarounds, applied right after the library loads.

@@ -1136,3 +1136,12 @@ do the finalizers of the objects still alive. Kernel#at_exit in kernel.rb,
 PicoRubyOnRails.run_at_exit and bin/por's begin/rescue that called it are
 gone. minitest runs the tests from its at_exit block as before, and a
 failing test or an uncaught exception still exits 1.
+
+## 2026-11-18: ENV is picoruby-env's
+
+picoruby-env has the rest of CRuby's ENV API now (rails-compat
+2aec5922): Enumerable, fetch, key?, to_h, update, select and
+the others env.rb added, in while loops that run on mruby/c too. env.rb
+is gone. mruby-env was not an option: picoruby-env is a dependency of
+eight PicoRuby gems (shell, dir, time, vfs and others), and both define
+ENV.
