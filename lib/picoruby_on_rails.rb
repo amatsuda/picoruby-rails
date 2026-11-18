@@ -66,7 +66,6 @@ module PicoRubyOnRails
     "rails/source_annotation_extractor" => "picoruby_on_rails/patches/source_annotation_extractor",
     # CRuby's time.rb, which picoruby-time (built in) keeps from loading;
     # it requires date, and Rack (rack/utils) counts on that for Date
-    "time" => "picoruby_on_rails/patches/time",
   }
 
   # Built-in PicoRuby gems that share a name with a CRuby library on
@@ -77,7 +76,9 @@ module PicoRubyOnRails
   # or the generic URI classes Rack and Action Dispatch use.
   # picoruby-drb's DRb has neither the drb gem's API nor its error classes
   # (DRbError < StandardError there, RuntimeError in the gem).
-  PREFER_FILE = ["logger", "yaml", "psych", "uri", "drb"]
+  # picoruby-time's Time has no #httpdate, #rfc2822 or Time.parse, which
+  # Rack uses to serve files and set cookies; CRuby's time.rb adds them.
+  PREFER_FILE = ["logger", "yaml", "psych", "uri", "drb", "time"]
   PREFERRED_LOADED = {}
 
   # A built-in that defines a constant at boot which the library's file

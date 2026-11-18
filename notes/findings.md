@@ -1112,3 +1112,14 @@ SimpleDelegator#__getobj__ asks `defined?(@delegate_sd_obj)`, which
 recursed through Delegator#method_missing before #7838; it needs only
 the ruby2_keywords no-op from module.rb. A probe of SimpleDelegator,
 DelegateClass, ==, eql?, respond_to?, dup and method answers as CRuby.
+
+## 2026-11-18: CRuby's time.rb loads as it is
+
+rails-compat bumps mrbgems/mruby-compiler to 1ba6f03 (the sync of mruby
+0e19863ffaf0), which compiles constants under `# shareable_constant_value`
+(mruby c54a30894) and a `break` in a `begin ... end until true` (mruby
+0e3171609). CRuby's time.rb then compiles unchanged, so patches/time.rb,
+which evaluated it with the magic comment stripped, is gone: "time" is in
+PREFER_FILE, and `require "time"` takes the file over picoruby-time.
+Time.parse and Time.strptime, which raised LocalJumpError before, answer
+as CRuby's.
