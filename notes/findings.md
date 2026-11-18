@@ -1088,3 +1088,20 @@ rails-compat bumps mruby to 961fb6192 and adds mruby-objectspace-weakmap
 to the host build. The WeakMap and WeakKeyMap shims are gone, so their
 entries are now really collected; weak_map.rb is now finalizer.rb, with
 only the define_finalizer stub.
+
+## 2026-11-18: ObjectSpace.define_finalizer, defined? in a BasicObject: upstream
+
+mruby/mruby#7839 merged: the opt-in gem mruby-objectspace-finalizer, with
+ObjectSpace.define_finalizer and undefine_finalizer on the GC's weak tables.
+The GC cannot run Ruby code, so the finalizers of a collected object run at
+the next define_finalizer, after GC.start, or at exit. #7840 makes
+mruby-exit run the state's remaining exit hooks, the finalizers among them,
+when an at_exit block calls exit or raises. #7838 moves the helpers
+`defined?` compiles to from Kernel to BasicObject, so `defined?(@x)` in a
+BasicObject subclass no longer goes to method_missing.
+
+rails-compat bumps mruby to a34755960 and adds mruby-objectspace-finalizer
+to the host build. finalizer.rb is gone, so Action View's finalizers for
+inline templates now really run. The picoruby command never calls
+mrb_close() (commented out with "TODO: fix segv" in picoruby.c), so neither
+at_exit blocks nor the finalizers left to the exit run there.

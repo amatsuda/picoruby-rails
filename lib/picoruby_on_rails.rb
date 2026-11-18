@@ -39,7 +39,6 @@ require "picoruby_on_rails/kernel"
 require "picoruby_on_rails/caller_locations"
 require "picoruby_on_rails/module"
 require "picoruby_on_rails/encoding"
-require "picoruby_on_rails/finalizer"
 require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.respond_to?(:popen)
 require "picoruby_on_rails/file_test" if Object.const_defined?(:File) && File.const_defined?(:Stat)
