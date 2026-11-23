@@ -1,10 +1,11 @@
-# The PicoRuby that picoruby-on-rails runs on: PicoRuby's own host build
-# (build_config/default.rb) plus the gems Rails needs from it, built here,
+# The PicoRuby that picoruby-on-rails runs on: PicoRuby's host build with
+# the standard mruby gems (build_config/host-full.rb) plus the gems Rails
+# needs from it, built here,
 # not in the PicoRuby checkout. bin/build-picoruby runs it:
 #   MRUBY_CONFIG=path/to/this/file rake -j8   (in the PicoRuby checkout)
 ENV["MRUBY_BUILD_DIR"] ||= "#{__dir__}/build"
 ENV["INSTALL_DIR"] ||= "#{__dir__}/build/bin"
-load "#{MRUBY_ROOT}/build_config/default.rb"
+load "#{MRUBY_ROOT}/build_config/host-full.rb"
 
 MRuby::Build.new do |conf|
   # File.stat, File.lstat and File::Stat: FileUtils needs them (chmod_R,
