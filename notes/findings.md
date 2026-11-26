@@ -339,11 +339,11 @@ anything with #each, which split Arel::Attributes::Attribute, a Struct, into its
 `SELECT "posts", title`).
 
 Shim:
-- patches/sqlite3.rb: the sqlite3 gem API Rails' adapter uses over picoruby-sqlite3
+- (gone) patches/sqlite3.rb: the sqlite3 gem API Rails' adapter uses over picoruby-sqlite3
   (Database.new(file, options), .quote, Constants::Open, ForkSafety, encoding,
-  busy_handler_timeout=, execute_batch2 (returns no rows), Pragmas mmap_size/
-  journal_size_limit, Statement#bind_params flattening, #each/#to_a). Most of it belongs
-  in picoruby-sqlite3.
+  busy_handler_timeout=, execute_batch2, Pragmas mmap_size/journal_size_limit,
+  Statement#bind_params flattening, #each/#to_a). All of it is in picoruby-sqlite3 since
+  picoruby/picoruby#595 (2026-11-26); execute_batch2 there returns the rows as Strings.
 - Kernel#gem accepts a built-in library (it requires it).
 - ObjectSpace::WeakKeyMap (strong). Exception#cause => nil (mruby has none; needs VM work).
 - autoload, two more holes: (1) `module X` reopened before X's autoload fires leaves X's
