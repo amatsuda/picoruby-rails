@@ -10,7 +10,6 @@
 #   tag and the additional data in either order.
 # - PKCS5.pbkdf2_hmac, fixed_length_secure_compare, Random.random_bytes
 require "digest"
-require "rng"
 
 module OpenSSL
   class OpenSSLError < StandardError; end
@@ -41,7 +40,7 @@ module OpenSSL
 
   module Random
     def self.random_bytes(n)
-      RNG.random_string(n)
+      ::Random.urandom(n)
     end
   end
 
@@ -249,11 +248,11 @@ module OpenSSL
     end
 
     def random_iv
-      self.iv = RNG.random_string(@iv_len)
+      self.iv = ::Random.urandom(@iv_len)
     end
 
     def random_key
-      self.key = RNG.random_string(@key_len)
+      self.key = ::Random.urandom(@key_len)
     end
 
     def auth_data=(data)
