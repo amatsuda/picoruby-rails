@@ -58,6 +58,7 @@ module PicoRubyOnRails
     "rackup/handler" => "picoruby_on_rails/patches/rackup_handler",
     "rails/app_loader" => "picoruby_on_rails/patches/app_loader",
     "action_view/helpers/tags/base" => "picoruby_on_rails/patches/tags_base",
+    "active_support/core_ext/symbol/to_s" => "picoruby_on_rails/patches/symbol_case",
     "rails/application/configuration" => "picoruby_on_rails/patches/erb_implementation",
     "rails/source_annotation_extractor" => "picoruby_on_rails/patches/source_annotation_extractor",
     # CRuby's time.rb, which picoruby-time (built in) keeps from loading;
