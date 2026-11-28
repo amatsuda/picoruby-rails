@@ -225,7 +225,7 @@ Cipher AES-CBC/GCM, PBKDF2, KDF over picoruby-mbedtls; HMAC-SHA1 in Ruby), `dige
 `zlib` (crc32/adler32 real, deflate raises), `psych`/`yaml` (tag tables over
 picoruby-yaml's parser), `picoruby_on_rails/{dir,rational,weak_map,strftime,time,
 unicode_normalize,rubygems,ractor,module_hooks,method_reflection,conversions,
-encoding,file}`, `patches/socket` (Socket::AF_INET constants). `bin/por` now puts
+encoding,file}`, `patches/socket` (Socket::AF_INET constants; gone since picoruby/picoruby#596, 2026-11-28). `bin/por` now puts
 CRuby's own pure-Ruby stdlib directory (`RbConfig::CONFIG["rubylibdir"]`) last on
 the load path, which gives erb, pathname, weakref, forwardable, unicode_normalize.
 
