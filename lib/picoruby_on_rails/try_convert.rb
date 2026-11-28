@@ -1,20 +1,12 @@
 # String.try_convert, Array.try_convert and Hash.try_convert: the object
-# when it is one, what its to_str / to_ary / to_hash gives, or nil. mruby
-# has none (it has no implicit conversion); the uri gem's URI() calls
-# String.try_convert.
-{ String => :to_str, Array => :to_ary, Hash => :to_hash }.each do |klass, conv|
+# when it is one, else nil. mruby has them in that form since d70c78312
+# (2026-11-28) and will not call to_str / to_ary / to_hash: its C code
+# relies on an argument type check never running Ruby code
+# (doc/limitations.md). uri's URI() and rake's Hash.try_convert(args) are
+# fine with that. The guard stops this once PicoRuby's mruby pin moves past it.
+[String, Array, Hash].each do |klass|
   next if klass.respond_to?(:try_convert)
-  klass.define_singleton_method(:try_convert) do |obj|
-    if klass === obj
-      obj
-    elsif obj.respond_to?(conv)
-      r = obj.__send__(conv)
-      unless r.nil? || klass === r
-        raise TypeError, "can't convert #{obj.class} to #{klass} (#{obj.class}##{conv} gives #{r.class})"
-      end
-      r
-    end
-  end
+  klass.define_singleton_method(:try_convert) { |obj| obj if klass === obj }
 end
 
 # Array#to_ary, the identity CRuby has. mruby leaves it out on purpose (it
