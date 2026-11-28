@@ -4,16 +4,16 @@
 # arguments (Date::ITALY and friends) are accepted and ignored. A Date keeps
 # its chronological Julian Day Number; a DateTime adds the seconds into the
 # day, a Rational fraction of a second and the UTC offset in seconds.
-require "picoruby_on_rails/strftime"
-
 class Date
   include Comparable
+  # the formatter Time uses; Date answers the fields it reads
+  include Time::Strftime
 
   class Error < ArgumentError; end
 
-  MONTHNAMES = PicoRubyOnRails::Strftime::MONTHNAMES
+  MONTHNAMES = Time::MONTHNAMES.dup.freeze
   ABBR_MONTHNAMES = ([nil] + MONTHNAMES[1..-1].map { |m| m[0, 3] }).freeze
-  DAYNAMES = PicoRubyOnRails::Strftime::DAYNAMES
+  DAYNAMES = Time::DAYNAMES.dup.freeze
   ABBR_DAYNAMES = DAYNAMES.map { |d| d[0, 3] }.freeze
 
   ITALY = 2299161
@@ -704,7 +704,7 @@ class Date
   end
 
   def strftime(fmt = "%F")
-    PicoRubyOnRails::Strftime.format(fmt, self)
+    super(fmt)
   end
 
   def to_s
@@ -1005,7 +1005,7 @@ class DateTime < Date
   end
 
   def strftime(fmt = "%FT%T%:z")
-    PicoRubyOnRails::Strftime.format(fmt, self)
+    super(fmt)
   end
 
   def to_s
