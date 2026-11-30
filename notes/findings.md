@@ -1145,3 +1145,18 @@ the others env.rb added, in while loops that run on mruby/c too. env.rb
 is gone. mruby-env was not an option: picoruby-env is a dependency of
 eight PicoRuby gems (shell, dir, time, vfs and others), and both define
 ENV.
+
+## 2026-11-29: $~ belongs to the method scope
+
+picoruby/picoruby#598 (merged, 377b53f8): on the mruby VM $~ lives in
+mruby's per-scope special-variable slot, as in CRuby. A match in a callee
+stays there, a method starts with $~ nil, a block shares the scope it was
+written in. Tags::Base#initialize reads Regexp.last_match after a
+conditional sub! and now gets nil for a plain name, as Rails expects. The
+tags_base shim, which cleared $~ first, is gone (notes/patches/0011).
+
+The block forms of sub/gsub/scan are Ruby loops the C method runs on its
+own frame (mrb_exec_irep with a scope-less proc), so a block there runs
+with no C frame between it and the task: Task.pass and sleep work inside,
+which they did not in the first version of the PR, where the block was
+yielded from C.

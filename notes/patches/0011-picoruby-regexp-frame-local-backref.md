@@ -1,9 +1,8 @@
 # picoruby-regexp: `$~` is one global, not one per method scope
 
-Status: fixed in picoruby/picoruby#598 (open). Shimmed by
-`lib/picoruby_on_rails/patches/tags_base.rb`,
-which loads only where a match made in a callee is still visible to the caller;
-the file can go once PicoRuby's master has the fix.
+Status: fixed in picoruby/picoruby#598, merged 2026-11-29 (377b53f8). The shim
+`lib/picoruby_on_rails/patches/tags_base.rb` loaded only where a match made in a
+callee was still visible to the caller, and is removed.
 
 `ActionView::Helpers::Tags::Base#initialize` runs `@object_name.sub!(/\[\]$/, "")`
 only when the name contains `[]`, then tests `Regexp.last_match`. In CRuby that is
