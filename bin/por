@@ -3,24 +3,42 @@
 #   bin/por active_support/core_ext/object/blank      # require it
 #   bin/por path/to/script.rb                          # run a script (any file)
 #   PICORUBY=/path/to/picoruby RAILS=/path/to/rails bin/por ...
+# The load path is Bundler's for the Gemfile in force: BUNDLE_GEMFILE, else
+# the nearest Gemfile with a Gemfile.lock beside it above the current
+# directory, else this repo's Gemfile (Rails from $RAILS, and propshaft).
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 # the PicoRuby bin/build-picoruby builds (build_config.rb) when there is one
 if [ -z "${PICORUBY:-}" ] && [ -x "$HERE/build/bin/picoruby" ]; then PICORUBY=$HERE/build/bin/picoruby; fi
 PICORUBY=${PICORUBY:-/Users/a_matsuda/src/github.com/picoruby/picoruby/bin/picoruby}
-RAILS=${RAILS:-/Users/a_matsuda/src/github.com/rails/rails}
-GEMS=${GEMS:-$(gem env gemdir)/gems}
+export RAILS=${RAILS:-/Users/a_matsuda/src/github.com/rails/rails}
 TARGET=${1:?target}; shift || true
+# the Gemfile whose bundle is the load path (Bundler's own rule, plus the
+# lock: an app written with --skip-bundle has a Gemfile Bundler cannot
+# resolve, and a bundle without railties, some other project's above the
+# app, has nothing to run Rails with)
+GEMFILE=${BUNDLE_GEMFILE:-}
+if [ -z "$GEMFILE" ]; then
+  d=$PWD
+  while :; do
+    if [ -f "$d/Gemfile" ] && grep -q '^ *railties (' "$d/Gemfile.lock" 2>/dev/null; then GEMFILE=$d/Gemfile; break; fi
+    [ "$d" = / ] && break
+    d=$(dirname "$d")
+  done
+fi
+GEMFILE=${GEMFILE:-$HERE/Gemfile}
+# the directories Bundler adds for it, then CRuby's own pure-Ruby stdlib
+# (erb, pathname, weakref, forwardable, ...); a file there that needs a C
+# extension fails only when required. Bundler's message when a gem is
+# missing (run bundle install) is the one to see, so a failure ends here.
+# RUBYOPT is cleared: under bundle exec it loads the bundle before `before`.
+PATHS=$(RUBYOPT= BUNDLE_GEMFILE=$GEMFILE ruby -e 'before = $LOAD_PATH.dup; require "bundler/setup"; puts(($LOAD_PATH - before).select { |d| File.directory?(d) }, RbConfig::CONFIG["rubylibdir"])') || exit $?
 TMP=$(mktemp -t por.XXXXXX.rb)
 {
   # in place, as CRuby would have it; $: names the same Array
   echo "\$LOAD_PATH.concat ["
   echo "  \"$HERE/lib\","
-  for d in activesupport activemodel activerecord actionpack actionview activejob railties; do echo "  \"$RAILS/$d/lib\","; done
-  for g in rack-3.2.8/lib rack-session-2.1.2/lib rack-test-2.3.0/lib concurrent-ruby-1.3.8/lib/concurrent-ruby i18n-1.14.8/lib tzinfo-2.0.6/lib zeitwerk-2.7.3/lib logger-1.7.0/lib securerandom-0.4.1/lib base64-0.3.0/lib drb-2.2.3/lib benchmark-0.5.0/lib uri-1.0.3/lib minitest-6.0.6/lib connection_pool-3.0.2/lib cgi-0.5.2/lib erubi-1.13.1/lib builder-3.3.0/lib tsort-0.2.0/lib thor-1.5.0/lib rackup-2.3.1/lib propshaft-1.3.2/lib rake-13.4.2/lib useragent-0.16.11/lib rails-dom-testing-2.3.0/lib; do echo "  \"$GEMS/$g\","; done
-  # CRuby's own pure-Ruby stdlib (erb, pathname, weakref, forwardable, ...)
-  # comes last; a file there that needs a C extension fails only when required.
-  echo "  \"${RUBYLIBDIR:-$(ruby -e 'puts RbConfig::CONFIG["rubylibdir"]')}\","
+  while IFS= read -r p; do echo "  \"$p\","; done <<< "$PATHS"
   echo "]"
   echo 'require "picoruby_on_rails"'
   # a file (script.rb, an app's bin/rails) runs; anything else is required

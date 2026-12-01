@@ -73,7 +73,15 @@ picoruby`, as Rails writes them on PicoRuby: with this `bin/` first on `PATH`, r
 one per connection.
 
 Environment: `PICORUBY` (binary, default `build/bin/picoruby`, else PicoRuby's `bin/picoruby`),
-`RAILS` (edge checkout), `GEMS` (gem dir for concurrent-ruby, i18n, zeitwerk, rack, ...).
+`RAILS` (edge checkout), `BUNDLE_GEMFILE` (the Gemfile whose bundle is the load path; default:
+the nearest `Gemfile` above the current directory whose `Gemfile.lock` names railties, else this
+repo's, which names Rails from `RAILS` and propshaft). `bin/por` asks Bundler, on CRuby, for
+the directories of that bundle, so a gem bumped in Rails' gemspecs or a rebuilt Ruby means
+`bundle install`, with Bundler's message saying which gem is missing. The bundle is the whole
+of what `rails` depends on, so gems the old hand-kept list left out are on the path now
+(Active Storage, Action Mailer, Action Text, Action Cable, mail, marcel, nokogiri, ...):
+`require "rails/all"` no longer skips their railties as missing, and a generated app's default
+`application.rb` now gets as far as `active_storage/engine`, where marcel's regexps stop it.
 
 ## Layout
 
