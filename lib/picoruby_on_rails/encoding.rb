@@ -27,6 +27,38 @@ unless Encoding.respond_to?(:__por_names)
     raise NameError, "uninitialized constant Encoding::#{name}" unless value
     const_set(name, value.freeze)
   end
+
+  # Encoding.name_list: the names and aliases known here (Rack's multipart
+  # parser takes the set at load, to refuse a charset it does not know)
+  def Encoding.name_list
+    names = ["ASCII-8BIT", "BINARY", "UTF-8", "US-ASCII", "ASCII"]
+    por = __por_names.values
+    i = 0
+    n = por.size
+    while i < n
+      names << por[i] unless names.include?(por[i])
+      i += 1
+    end
+    names
+  end
+
+  # Encoding.find: the name as Encoding has it, matched without case;
+  # ArgumentError for a name not in name_list, as CRuby
+  def Encoding.find(name)
+    name = name.to_s
+    return name if name == "UTF-8" || name == "ASCII-8BIT"
+    down = name.downcase
+    return "ASCII-8BIT" if down == "binary" || down == "ascii-8bit"
+    return "US-ASCII" if down == "ascii" || down == "us-ascii"
+    names = name_list
+    i = 0
+    n = names.size
+    while i < n
+      return names[i] if names[i].downcase == down
+      i += 1
+    end
+    raise ArgumentError, "unknown encoding name - #{name}"
+  end
 end
 
 # An encoding is a name String on mruby, so Encoding#ascii_compatible? and
