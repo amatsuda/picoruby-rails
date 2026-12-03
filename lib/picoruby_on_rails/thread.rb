@@ -134,7 +134,12 @@ class Thread
     # a new thread starts from a copy of the creating fiber's storage
     storage = Fiber.respond_to?(:__por_storage) ? Fiber.__por_storage.dup : nil
     th = self
-    Task.new { th.__send__(:__por_run, args, block, storage) }
+    task = Task.new { th.__send__(:__por_run, args, block, storage) }
+    # Registered now, not when the task first runs: a thread the main script
+    # never yields to is still unstarted when main ends, and the watchdog
+    # must find it to kill it, or it runs on alone and the process never exits
+    @task = task
+    Thread.__por_by_task[task] = self
     Thread.__por_watch
   end
 
