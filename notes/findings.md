@@ -1160,3 +1160,24 @@ own frame (mrb_exec_irep with a scope-less proc), so a block there runs
 with no C frame between it and the task: Task.pass and sleep work inside,
 which they did not in the first version of the PR, where the block was
 yielded from C.
+
+## 2026-12-03: Module#const_source_location, and require through a symlink
+
+Zeitwerk 2.8.3 (cref.rb:72) asks `Module#const_source_location` where an
+already-defined constant came from, for a log line. mruby has no such
+method and records no constant locations. Shimmed in module.rb: `[]` for a
+defined constant (CRuby's answer for a constant defined in C), nil
+otherwise. Proposed for mruby-metaprog with the same semantics.
+
+Next wall, a PicoRuby one: solid_cache's `loader.ignore("#{__dir__}/generators")`
+never matches, so Zeitwerk eager-loads `lib/generators` and dies on
+`Rails::Generators`. Bundler puts solid_cache on the load path through
+`~/.rbenv/.../gems/solid_cache-1.0.10`, a symlink to
+`~/.gem/rbenv_shared/solid_cache-1.0.10`. CRuby's `require` runs a file
+under its realpath, so `__FILE__`, `caller_locations` and `__dir__` all
+say `.gem/rbenv_shared`. picoruby-require runs it under the path it was
+found by (`__FILE__` and the caller path say `.rbenv/...`), while PicoRuby's
+`__dir__` does resolve the realpath: the two disagree, and Zeitwerk's root
+dir (from `caller_locations`) and its ignore list (from `__dir__`) name
+different strings. Fix belongs in picoruby-require: realpath the found
+file before loading it, as CRuby does.
