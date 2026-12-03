@@ -1181,3 +1181,24 @@ found by (`__FILE__` and the caller path say `.rbenv/...`), while PicoRuby's
 dir (from `caller_locations`) and its ignore list (from `__dir__`) name
 different strings. Fix belongs in picoruby-require: realpath the found
 file before loading it, as CRuby does.
+
+## 2026-12-03: rails/all loads, a default app boots
+
+With picoruby #601, #602 and #603 in master, the compiler pin past
+mruby #7911, and two more PicoRuby fixes still as PRs, `require "rails/all"`
+loads and a generated app with Active Storage boots (`rails runner`), then
+exits.
+
+- marcel's tables spell `\u0000` inside `n` patterns: CRuby takes a `\u`
+  below 0x80 in a binary regexp; picoruby-regexp refused every `\u` under
+  `n`. Fixed in picoruby-regexp (branch picoruby-regexp-unicode-escape-under-n).
+- mail's generated address parser is one array literal of 200,000 Integers,
+  past mruby's `MRB_ARY_LENGTH_MAX` of 131072 ("array size too big"). The
+  host build has no reason for the cap: `MRB_ARY_LENGTH_MAX=0`, proposed for
+  PicoRuby's host-full.rb and set in build_config.rb here meanwhile. Note:
+  mruby's rake does not recompile array.c when a -D flag changes; a clean
+  build was needed.
+- `rails runner` then printed and never exited: Active Record's connection
+  reaper thread was created but never ran before the script ended, the
+  Thread shim registered a thread only when its task first ran, and the
+  watchdog's kill pass at main's end missed it. Fixed in the shim.
