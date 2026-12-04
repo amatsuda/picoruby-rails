@@ -1241,3 +1241,9 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   is still the gem's error. hoge had puma commented out by hand.
 - thor prints "insert" where CRuby prints "append": `flag == /\z/`;
   picoruby-regexp had no `Regexp#==` (picoruby #608).
+- puma stubbed (`lib/puma.rb`: the constants, no server) and the `puma`
+  Rackup handler made the PicoRuby one (`lib/rackup/handler/puma.rb`), so
+  a generated app runs unedited and without a warning, and `rails server
+  -u puma` serves on it. The pass-over rule above stays for any other gem
+  that stops at a native extension. `prails new --dev`: 0 warnings, tree
+  as before.

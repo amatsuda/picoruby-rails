@@ -91,8 +91,11 @@ Rails' executable on PicoRuby and everything else (`install`, `lock`, `binstubs`
 `exec kamal`) to CRuby's Bundler, where the gems are installed. The installers Rails runs
 afterwards (`bin/rails importmap:install`, `turbo:install`, `solid_*:install`) run on
 PicoRuby through `Gem.ruby`. `Gem.bin_path` for any other gem asks CRuby's RubyGems.
-A stock `Gemfile` keeps `gem "puma"`, whose C extension PicoRuby cannot load: comment it
-out, as `rackup` serves through the handler above.
+A stock `Gemfile` keeps `gem "puma"`, whose C extension PicoRuby cannot load: `lib/puma.rb`
+stands in for it (the constants, no server), and the `puma` Rackup handler
+(`lib/rackup/handler/puma.rb`) is the PicoRuby one, so the generated app runs unedited and
+`rails server -u puma` serves on it. A gem that is not stubbed and stops at a native
+extension is passed over by `Bundler.require` with a warning.
 
 ## Layout
 
