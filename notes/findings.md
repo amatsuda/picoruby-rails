@@ -1202,3 +1202,13 @@ exits.
   reaper thread was created but never ran before the script ended, the
   Thread shim registered a thread only when its task first ran, and the
   watchdog's kill pass at main's end missed it. Fixed in the shim.
+
+## 2026-12-04: all of it in PicoRuby master
+
+picoruby #605 (`\u` below 0x80 under `n`) and #606 (`MRB_ARY_LENGTH_MAX=0`
+in host-full.rb) merged, as did mruby #7914 (Module#const_source_location).
+por's PicoRuby is built from PicoRuby master again (clean build, 4caaabd6),
+and build_config.rb no longer sets the array cap itself. The
+const_source_location shim stays until PicoRuby's mruby pin moves past
+mruby #7914. On this build: the nine smokes pass, and the generated app
+with Active Storage boots under `rails runner` and serves `/up` and `/`.
