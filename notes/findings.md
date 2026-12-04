@@ -1212,3 +1212,32 @@ and build_config.rb no longer sets the array cap itself. The
 const_source_location shim stays until PicoRuby's mruby pin moves past
 mruby #7914. On this build: the nine smokes pass, and the generated app
 with Active Storage boots under `rails runner` and serves `/up` and `/`.
+
+## 2026-12-04: `prails new APP --dev` runs on PicoRuby
+
+`rails new` aborted at `bundle install`: Rails shells out with
+`"#{Gem.ruby}" "#{Gem.bin_path("bundler", "bundle")}" install`, and the
+RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
+
+- `Gem.ruby` is `bin/picoruby` (bin/por), `Gem.bin_path("bundler", "bundle")`
+  is `lib/picoruby_on_rails/exe/bundle`, a Ruby file that hands
+  `bundle exec rails ...` to Rails' executable on PicoRuby (how `--dev`
+  re-runs the generator once Rails is bundled) and everything else to
+  CRuby's Bundler; any other gem's `bin_path` is asked of CRuby's RubyGems.
+  The installers Rails runs afterwards (`bin/rails importmap:install`, ...)
+  run on PicoRuby through `Gem.ruby`. Generated tree = CRuby's, but for the
+  development group Rails gates on `RUBY_ENGINE == "ruby"`, the `picoruby`
+  shebang, and `RUBY_VERSION=4.1` (mruby's version.h is two-segment).
+- A program `exec`ed from PicoRuby is killed by SIGALRM (exit 142) once it
+  has run for a tick: mruby-task's POSIX port drives the tick with
+  `setitimer`, and an interval timer survives execve. Fixed in mruby-task
+  (ticker thread, branch task-tick-thread); the stub uses `system` until
+  the fix is in PicoRuby's mruby pin. PicoRuby's own hal.c `setitimer` is
+  not live on mruby builds.
+- A stock Gemfile has `gem "puma"`, whose `puma_http11` is a C extension:
+  every `bin/rails` of the new app died at boot in Bundler.require. The
+  mocked Bundler now passes over a gem whose load stops at a feature the
+  bundle has only as `.bundle`/`.so`, with a warning; a missing Ruby file
+  is still the gem's error. hoge had puma commented out by hand.
+- thor prints "insert" where CRuby prints "append": `flag == /\z/`;
+  picoruby-regexp had no `Regexp#==` (picoruby #608).

@@ -154,14 +154,36 @@ module Bundler
 
   # Bundler's rule: with no `require:` a gem may have no file of its own
   # name, and "foo-bar" is then tried as "foo/bar"; anything else that
-  # fails to load is the gem's own error.
+  # fails to load is the gem's own error. One more here: a gem whose load
+  # stops at a file the bundle has only as a native extension (puma's
+  # puma_http11) is passed over with a warning, since PicoRuby loads no C
+  # extension; a stock Gemfile keeps `gem "puma"`, and rackup serves
+  # through the handler of this repo.
   def self.__require_one(gem_name, name, implicit)
     Kernel.require(name)
   rescue LoadError => e
+    missing = e.message[/-- (\S+)\z/, 1]
+    if missing && __native_extension?(missing)
+      warn "picoruby-on-rails: #{gem_name} is not loaded: #{missing} is a C extension"
+      return
+    end
     raise unless implicit && e.message.end_with?(name)
     if name.include?("-")
       __require_one(gem_name, name.tr("-", "/"), implicit)
     end
+  end
+
+  # The feature is on the load path as a compiled library only
+  def self.__native_extension?(feature)
+    paths = $LOAD_PATH
+    i = 0
+    n = paths.size
+    while i < n
+      base = File.join(paths[i], feature)
+      return true if File.file?("#{base}.bundle") || File.file?("#{base}.so")
+      i += 1
+    end
+    false
   end
 
   def self.with_original_env
