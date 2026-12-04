@@ -1,8 +1,12 @@
 # The parts of RubyGems that libraries touch at load time. Shim: PicoRuby
 # has no RubyGems. Kernel#gem answers from $LOAD_PATH, Gem::Version
-# compares versions, and the rest are the constants code tests for.
+# compares versions, Gem.ruby and Gem.bin_path name what a generator
+# shells out to, and the rest are the constants code tests for.
 module Gem
   VERSION = "0.0.0-por"
+
+  class Exception < RuntimeError; end
+  class GemNotFoundException < Exception; end
 
   class LoadError < ::LoadError
     attr_accessor :name, :requirement
@@ -183,7 +187,30 @@ module Gem
 
   def self.win_platform? = false
   def self.ruby_version = Version.new(RUBY_VERSION)
-  def self.ruby = "picoruby"
+
+  # The Ruby for a program this one starts: bin/picoruby, which is bin/por,
+  # PicoRuby with these shims and the load path of the bundle. Rails'
+  # generators run the app's bin/rails with it, and Bundler (bundle_helper).
+  def self.ruby
+    @ruby ||= File.expand_path("../../bin/picoruby", __dir__)
+  end
+
+  # The executable of a gem, to run with Gem.ruby. Bundler's is exe/bundle
+  # here, a Ruby file that hands over to Bundler on CRuby: a bundle is
+  # installed by CRuby's RubyGems, and bin/por takes its load path from it.
+  # Any other is where CRuby's RubyGems has it, since the gems on the load
+  # path are CRuby's. Gem::GemNotFoundException when it has none.
+  def self.bin_path(name, exec_name = nil, *_requirements)
+    name = name.to_s
+    exec_name = (exec_name || name).to_s
+    return File.expand_path("exe/bundle", __dir__) if name == "bundler" && exec_name == "bundle"
+    unless name.match?(/\A[A-Za-z0-9_.\-]+\z/) && exec_name.match?(/\A[A-Za-z0-9_.\-]+\z/)
+      raise ArgumentError, "gem and executable names are words: #{name.inspect}, #{exec_name.inspect}"
+    end
+    path = `RUBYOPT= ruby -e 'print Gem.bin_path(ARGV[0], ARGV[1])' #{name} #{exec_name} 2>/dev/null`
+    return path if $?.success? && !path.empty?
+    raise GemNotFoundException, "can't find gem #{name} (>= 0) with executable #{exec_name}"
+  end
   def self.path = []
   def self.dir = ""
   def self.default_dir = ""

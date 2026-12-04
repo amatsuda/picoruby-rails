@@ -81,7 +81,18 @@ the directories of that bundle, so a gem bumped in Rails' gemspecs or a rebuilt 
 of what `rails` depends on, so gems the old hand-kept list left out are on the path now
 (Active Storage, Action Mailer, Action Text, Action Cable, mail, marcel, nokogiri, ...):
 `require "rails/all"` no longer skips their railties as missing, and a generated app's default
-`application.rb` now gets as far as `active_storage/engine`, where marcel's regexps stop it.
+`application.rb` loads in full, Active Storage included.
+
+`prails new APP --dev` generates an app on PicoRuby. Rails shells out for the bundle with
+`"#{Gem.ruby}" "#{Gem.bin_path("bundler", "bundle")}" install`: `Gem.ruby` is `bin/picoruby`
+here, and the bundler executable is `lib/picoruby_on_rails/exe/bundle`, which hands
+`bundle exec rails ...` (how `--dev` re-runs the generator once Rails is in the bundle) to
+Rails' executable on PicoRuby and everything else (`install`, `lock`, `binstubs`,
+`exec kamal`) to CRuby's Bundler, where the gems are installed. The installers Rails runs
+afterwards (`bin/rails importmap:install`, `turbo:install`, `solid_*:install`) run on
+PicoRuby through `Gem.ruby`. `Gem.bin_path` for any other gem asks CRuby's RubyGems.
+A stock `Gemfile` keeps `gem "puma"`, whose C extension PicoRuby cannot load: comment it
+out, as `rackup` serves through the handler above.
 
 ## Layout
 

@@ -1,0 +1,27 @@
+# Bundler, as Gem.bin_path("bundler", "bundle") names it, so that Rails'
+# bundle_command, `"#{Gem.ruby}" "#{bin_path}" install` in `rails new`,
+# runs under PicoRuby up to here.
+#
+# `bundle exec rails ...` runs Rails' own executable under bin/picoruby
+# with this bundle, which is what bin/por does for a Rails command:
+# `rails new --dev` (and --edge, --main) re-runs itself this way once the
+# Gemfile naming Rails is installed, and from there on the generator, and
+# the `bin/rails` installers it runs, go on under PicoRuby.
+#
+# Anything else is for CRuby's Bundler: PicoRuby has no RubyGems, bin/por
+# takes its load path from the bundle CRuby installs, and a program such
+# as kamal runs where its gems are. `bundle` is the one on PATH.
+#
+# system, not exec, until mruby's tick is a thread (mruby-task
+# task-tick-thread): the interval timer survives execve and its SIGALRM
+# kills the program exec hands over to. A child of fork has no timer, and
+# system here collects the output and prints it when the command is done.
+args = ARGV
+if args[0] == "exec" && args[1] == "rails"
+  rails = File.join(ENV.fetch("RAILS"), "railties/exe/rails")
+  system Gem.ruby, rails, *args[2..]
+else
+  system "bundle", *args
+end
+status = $?
+exit(status ? (status.exitstatus || 1) : 127)
