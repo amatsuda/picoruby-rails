@@ -1247,3 +1247,32 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   -u puma` serves on it. The pass-over rule above stays for any other gem
   that stops at a native extension. `prails new --dev`: 0 warnings, tree
   as before.
+
+## 2026-12-05: WEBrick on PicoRuby (spike)
+
+- The pinned mruby carries mruby-task-thread (Thread, Mutex,
+  ConditionVariable, Queue, SizedQueue) and mruby-task-monitor; neither is
+  in `build_config.rb` yet, so the Thread/Monitor shims still load. A
+  scratch build with both: Thread.new/join, Thread#[], join(timeout),
+  Thread#raise all work, and a thread-per-connection server over
+  picoruby-socket's `TCPServer#accept` served 4 concurrent 1-second
+  requests in 1.09 s wall (accept and gets poll with `sleep_ms 10`, so
+  they yield to the other tasks).
+- `require "webrick"` loads completely after two shims: `lib/io/nonblock.rb`
+  (a C extension in CRuby; WEBrick asks `respond_to?(:nonblock=)` first)
+  and `RUBY_RELEASE_DATE` (PicoRuby defines RUBY_VERSION and
+  RUBY_DESCRIPTION but not this one; WEBrick's Server header reads it).
+- Wall, in picoruby-socket: TCPServer and TCPSocket are `BasicSocket <
+  Object`, not IO. WEBrick's loop is `IO.select([shutdown_pipe,
+  *listeners])`, `svr.to_io.accept_nonblock(exception: false)` and
+  `sock.to_io.wait_readable`; mruby-io's `IO.select` takes IO data only
+  (`io_get_open_fptr`, no `to_io` as CRuby does), and the sockets have no
+  `fileno`, `to_io` or `addr`. Also missing on the way: `Socket.tcp_server_sockets`,
+  `TCPServer.for_fd`, `accept_nonblock(exception: false)`,
+  `IO#read_nonblock(len, buf, exception: false)` (mruby-io takes 1..2
+  arguments), `ThreadGroup` (mruby-task-thread), `local_address` (nil).
+  Fix at source: the posix port of picoruby-socket as IO subclasses
+  (BasicSocket under IO where the port has file descriptors), or at least
+  `fileno`/`to_io` plus `IO.select` resolving `to_io`; ThreadGroup in
+  mruby-task-thread. Nothing in por can bridge a non-IO socket into
+  `IO.select`.

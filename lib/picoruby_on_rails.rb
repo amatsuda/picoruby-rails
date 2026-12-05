@@ -35,6 +35,13 @@ if ENV["POR_TRACE"]
   end
 end
 
+# RUBY_RELEASE_DATE: CRuby has it beside RUBY_VERSION; PicoRuby puts the
+# date in RUBY_DESCRIPTION only ("picoruby 4.0.6 (2026-12-05 revision ...)").
+# WEBrick's Server header reads it. Shim until PicoRuby defines it.
+unless Object.const_defined?(:RUBY_RELEASE_DATE)
+  RUBY_RELEASE_DATE = RUBY_DESCRIPTION[/\(\s*(\d{4}-\d{2}-\d{2})/, 1] || MRUBY_RELEASE_DATE
+end
+
 require "picoruby_on_rails/caller_locations"
 require "picoruby_on_rails/module"
 require "picoruby_on_rails/encoding"
