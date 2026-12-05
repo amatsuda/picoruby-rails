@@ -1276,3 +1276,34 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   `fileno`/`to_io` plus `IO.select` resolving `to_io`; ThreadGroup in
   mruby-task-thread. Nothing in por can bridge a non-IO socket into
   `IO.select`.
+
+## 2026-12-06: Thread and Monitor from mruby's gems; shim audit
+
+- `build_config.rb` now builds mruby-task-thread and mruby-task-monitor
+  (gemdir under picoruby-mruby/lib/mruby/mrbgems, as host-full.rb does for
+  the other mruby gems). `lib/picoruby_on_rails/thread.rb` and `monitor.rb`
+  are gone; `lib/thread.rb` and `lib/monitor.rb` stay as empty requires.
+  bin/thread-smoke.rb 29/29 with output identical to CRuby's; as-smoke
+  63/63, app-smoke 10/10, app2-smoke 11/11 (the AR pool reaper thread is
+  alive and sleeping), session 7/7, bundler 4/4, rubygems 9/9; examples/blog
+  serves /up, /posts and a POST, and `prails test` 7 runs, 0 failures.
+- Audit of the other shims against the pinned mruby (f601369b9):
+  - `patches/symbol_case.rb`: mruby-symbol-ext reads `Symbol#name` now
+    (mruby/mruby#7885 is in the pin); the guard never fired. Removed.
+  - `try_convert.rb`: `String/Array/Hash.try_convert` are in the pin
+    (d70c78312); the guarded block removed. `Array#to_ary` and the
+    `Hash#merge` conversion stay (mruby will not do them, notes/patches/0010).
+  - `lib/timeout.rb` stays: CRuby's timeout.rb would run over
+    mruby-task-thread (watcher thread, Thread#raise) but calls
+    `watcher.group.enclosed?` and `ThreadGroup::Default.add`, and
+    mruby-task-thread has no ThreadGroup (`Thread#group` is nil). ThreadGroup
+    upstream unblocks both this and WEBrick.
+  - Still needed, checked: `Module#const_source_location` (not in
+    mruby-metaprog), `File.birthtime` (mruby-io defines it unimplemented so
+    respond_to? is false; ours goes over File::Stat), `Kernel#system`,
+    `Thread.each_caller_location`, Encoding names, unicode_normalize,
+    RubyGems, `RUBY_RELEASE_DATE`, io/nonblock, io/wait, the Ractor
+    stand-in, `patches/concurrent_engine.rb` (a semantic choice, not a gap),
+    and the Rails-side patches (app_loader, rackup_handler,
+    erb_implementation, source_annotation_extractor), which are not gaps in
+    PicoRuby.

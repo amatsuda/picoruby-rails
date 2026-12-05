@@ -1,18 +1,12 @@
-# String.try_convert, Array.try_convert and Hash.try_convert: the object
-# when it is one, else nil. mruby has them in that form since d70c78312
-# (2026-11-28) and will not call to_str / to_ary / to_hash: its C code
-# relies on an argument type check never running Ruby code
-# (doc/limitations.md). uri's URI() and rake's Hash.try_convert(args) are
-# fine with that. The guard stops this once PicoRuby's mruby pin moves past it.
-[String, Array, Hash].each do |klass|
-  next if klass.respond_to?(:try_convert)
-  klass.define_singleton_method(:try_convert) { |obj| obj if klass === obj }
-end
-
-# Array#to_ary, the identity CRuby has. mruby leaves it out on purpose (it
-# has no implicit conversion, doc/limitations.md), but libraries test for
-# it: Action View renders an object that responds to to_ary as a
-# collection (render @items). mruby itself never calls it.
+# The implicit conversions mruby leaves out on purpose: its C code relies
+# on an argument type check never running Ruby code (doc/limitations.md),
+# so String.try_convert, Array.try_convert and Hash.try_convert, which
+# mruby has since d70c78312 (2026-11-28), check the type and call nothing,
+# and neither will be changed (notes/patches/0010).
+#
+# Array#to_ary, the identity CRuby has. Libraries test for it: Action View
+# renders an object that responds to to_ary as a collection (render
+# @items). mruby itself never calls it.
 class Array
   def to_ary
     self

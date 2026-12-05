@@ -1,2 +1,3 @@
-# stub: Monitor/MonitorMixin come from picoruby_on_rails/monitor when PicoRuby lacks them.
-require "picoruby_on_rails"
+# require "monitor": Monitor and MonitorMixin are built in (mruby-task-monitor,
+# build_config.rb); CRuby's monitor.rb is a C extension's Ruby half and
+# does not load here.

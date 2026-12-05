@@ -2,10 +2,10 @@
 
 Status: in mruby master since 2026-11-28 (d70c78312, e99ea001b, 6dcb24f0b) as a type
 check only. The proposal to dispatch `to_str` / `to_ary` / `to_hash` (mruby/mruby#7886)
-was declined and closed; `doc/limitations.md` now records the policy. Shimmed by
-`lib/picoruby_on_rails/try_convert.rb` in the same type-check form, behind a
-`respond_to?(:try_convert)` guard, until PicoRuby's mruby submodule moves past
-d70c78312; the block can then go.
+was declined and closed; `doc/limitations.md` now records the policy. PicoRuby's mruby
+submodule (f601369b9) has the three methods, and the shim block in
+`lib/picoruby_on_rails/try_convert.rb` was removed on 2026-12-06; the file keeps
+`Array#to_ary` and the `Hash#merge` conversion below.
 
 mruby had no `try_convert` at all; the uri gem's `URI()` calls `String.try_convert`
 and rake's task arguments call `Hash.try_convert`. Both pass the type itself, so the

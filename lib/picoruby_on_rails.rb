@@ -49,12 +49,7 @@ require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.respond_to?(:popen)
 require "picoruby_on_rails/file_test" if Object.const_defined?(:File) && File.const_defined?(:Stat)
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
-# Only shim what the build really lacks, so a PicoRuby that gains a feature
-# keeps its own implementation.
-# Threads run on mruby-task
-require "picoruby_on_rails/thread" unless Object.const_defined?(:Mutex)
 require "picoruby_on_rails/try_convert"
-require "picoruby_on_rails/monitor" unless Object.const_defined?(:Monitor)
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
@@ -64,7 +59,6 @@ module PicoRubyOnRails
     "concurrent/utility/engine" => "picoruby_on_rails/patches/concurrent_engine",
     "rackup/handler" => "picoruby_on_rails/patches/rackup_handler",
     "rails/app_loader" => "picoruby_on_rails/patches/app_loader",
-    "active_support/core_ext/symbol/to_s" => "picoruby_on_rails/patches/symbol_case",
     "rails/application/configuration" => "picoruby_on_rails/patches/erb_implementation",
     "rails/source_annotation_extractor" => "picoruby_on_rails/patches/source_annotation_extractor",
     # CRuby's time.rb, which picoruby-time (built in) keeps from loading;
