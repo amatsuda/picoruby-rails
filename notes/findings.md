@@ -1310,3 +1310,32 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
     and the Rails-side patches (app_loader, rackup_handler,
     erb_implementation, source_annotation_extractor), which are not gaps in
     PicoRuby.
+
+## 2026-12-06: WEBrick runs on PicoRuby
+
+- With picoruby-socket's sockets as IO objects (PicoRuby branch
+  picoruby-socket-io: `BasicSocket < IO` where mruby-io is in the build,
+  `Socket.tcp_server_sockets`, `TCPServer.for_fd`, `accept_nonblock(exception:
+  false)`, `addr`, `shutdown`, `IO#readpartial`/`read_nonblock`/`to_io`/
+  `wait_readable` on IO while mruby-io lacks them, `Socket.gethostname`),
+  WEBrick serves: $S/wb/hello.rb answers GET, POST and three concurrent
+  requests, slow.rb (a 1 s handler) answers four concurrent requests in
+  1.03 s wall. Its access log works too.
+- Two shims here, both for mruby-task-thread gaps: `ThreadGroup`
+  (lib/picoruby_on_rails/thread_group.rb; WEBrick's `start` makes a group
+  per connection thread) and a cooperative `IO.select`
+  (lib/picoruby_on_rails/io_select.rb). Without the latter the server
+  accepted and never answered: mruby-io's `IO.select` with no timeout blocks
+  in C, so the handler thread started for a connection cannot run until
+  the next connection arrives; with a timeout it is cut short by the VM's
+  4 ms tick and answers an empty, truthy `[[], [], []]`. The shim probes
+  with no timeout and `sleep_ms` between probes. mruby-task-thread, which
+  already makes `Kernel#sleep` cooperative, is where both belong.
+- Also seen: picoruby-io-console defined `IO#read_nonblock` as the console
+  read for every IO (fixed on the branch: it is STDIN's now); and the host
+  picoruby binary ignores `kill -INT` for any program with no Ruby trap (a
+  bare `picoruby -e 'sleep 100'` survives it, on master too), so Ctrl-C
+  does not stop WEBrick; `rails server` on por's own server traps INT
+  itself in `accept`. A PicoRuby follow-up.
+- Limits: a blocking read (`gets`, a request body) holds the VM until data
+  arrives; `local_address` is nil.
