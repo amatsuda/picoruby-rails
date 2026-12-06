@@ -1298,8 +1298,11 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
     `watcher.group.enclosed?` and `ThreadGroup::Default.add`, and
     mruby-task-thread has no ThreadGroup (`Thread#group` is nil). ThreadGroup
     upstream unblocks both this and WEBrick.
-  - Still needed, checked: `Module#const_source_location` (not in
-    mruby-metaprog), `File.birthtime` (mruby-io defines it unimplemented so
+  - `module.rb`'s `Module#const_source_location`: merged in mruby as
+    mruby/mruby#7914 (fbea5159c, 2026-12-04), one day after the pin
+    (f601369b9, 2026-12-03). Its `method_defined?` guard goes quiet at the
+    next submodule bump; the block can go then.
+  - Still needed, checked: `File.birthtime` (mruby-io defines it unimplemented so
     respond_to? is false; ours goes over File::Stat), `Kernel#system`,
     `Thread.each_caller_location`, Encoding names, unicode_normalize,
     RubyGems, `RUBY_RELEASE_DATE`, io/nonblock, io/wait, the Ractor
