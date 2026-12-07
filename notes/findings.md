@@ -1365,3 +1365,18 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   openssl.rb.
 - Still waiting on the mruby pin: thread_group.rb (#7921), timeout.rb
   (falls back to CRuby's with ThreadGroup), `const_source_location` (#7914).
+
+## 2026-12-07: digest from picoruby-digest
+
+- Gone: `lib/digest.rb` and `lib/digest/{md5,sha1,sha2}.rb`. picoruby-digest
+  (cd0d5f73, with picoruby/picoruby#615 for `Digest::Class`,
+  `Digest::Instance`, `file` and an independent `dup`) gives `digest`,
+  `digest/md5`, `digest/sha1` and `digest/sha2`, with MD5 from MbedTLS.
+- `OpenSSL::Digest` is a `Digest::Class` over a picoruby-digest instance:
+  update, reset and a private finish, as CRuby's Digest::Class asks of a
+  subclass. Checked against CRuby for MD5/SHA1/SHA256 digests, `dup`,
+  HMAC and PBKDF2 (the same output; an unknown algorithm still raises
+  RuntimeError, not DigestError). All smokes unchanged; examples/blog
+  `prails test` 7 runs, 0 failures.
+- Needs a PicoRuby with #615: without it `require "openssl"` raises
+  NameError, as it already does on PicoRuby master.

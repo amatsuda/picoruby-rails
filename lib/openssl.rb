@@ -1,8 +1,8 @@
 # The parts of CRuby's openssl that Rails and Rack use, over
-# picoruby-mbedtls and the Digest shim (digest.rb). Candidate for PicoRuby:
-# an OpenSSL-compatible layer in picoruby-mbedtls.
+# picoruby-mbedtls and picoruby-digest. Candidate for PicoRuby: an
+# OpenSSL-compatible layer in picoruby-mbedtls.
 #
-# - Digest: SHA256, SHA1 and MD5, as digest.rb computes them
+# - Digest: SHA256, SHA1 and MD5, over the Digest classes of picoruby-digest
 # - HMAC: in Ruby over Digest, so every digest above works
 # - Cipher: the AES-CBC and AES-GCM ciphers MbedTLS::Cipher has. The input
 #   is collected and enciphered by final, since mbedtls wants the key, the
@@ -71,20 +71,40 @@ module OpenSSL
     attr_reader :name
 
     def initialize(name = nil, data = nil)
-      super()
       name = name.name if name.is_a?(OpenSSL::Digest)
       @name = name.to_s.upcase.delete("-")
-      @impl = IMPLEMENTATIONS[@name]
-      raise RuntimeError, "Unsupported digest algorithm (#{name})." unless @impl
+      impl = IMPLEMENTATIONS[@name]
+      raise RuntimeError, "Unsupported digest algorithm (#{name})." unless impl
+      @md = impl.new
       update(data) if data
     end
 
-    def block_length
-      64
+    # a copy goes on from where this one is, apart from it
+    def initialize_copy(other)
+      super
+      @md = @md.dup
     end
 
-    private def finish_digest(data)
-      @impl.digest(data)
+    def update(str)
+      @md.update(str)
+      self
+    end
+
+    def reset
+      @md.reset
+      self
+    end
+
+    def digest_length
+      @md.digest_length
+    end
+
+    def block_length
+      @md.block_length
+    end
+
+    private def finish
+      @md.__send__(:finish)
     end
 
     class SHA256 < Digest
