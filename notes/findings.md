@@ -1427,3 +1427,17 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
 - All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures,
   on a fresh checkout: Rails wrote tmp/local_secret.txt itself (0600) now
   that PicoRuby's mruby has IO.binwrite with perm: (mruby#7936).
+
+## 2026-12-09: Kernel#system from PicoRuby
+
+- Gone: `lib/picoruby_on_rails/system.rb` (Kernel#system and Kernel#` over
+  IO.popen). PicoRuby master (#632, then e30fe02a and 1adab435) builds
+  mruby-process-spawn into the POSIX mruby builds: Kernel#system,
+  Process.spawn and backticks run host commands, and r2p2 hands the
+  terminal to the command while it runs.
+- Against CRuby, 16 probes answer the same: true/false/nil (a missing
+  command), a list of words, a shell line, an env Hash, in:/out:/err: as
+  paths, out: as an IO, File::NULL, exception: true, $?.exitstatus, and
+  backticks with their status.
+- All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
+  Checked on PicoRuby master 6e1da20f.
