@@ -1339,3 +1339,29 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   itself in `accept`. A PicoRuby follow-up.
 - Limits: a blocking read (`gets`, a request body) holds the VM until data
   arrives; `local_address` is nil.
+
+## 2026-12-07: lib/ audit against PicoRuby master (cd0d5f73)
+
+- Gone now: `lib/picoruby_on_rails/file_test.rb` (mruby-io defines a
+  working `File.birthtime` where the platform has one, so the shim's
+  `respond_to?` guard never fired; the "still needed" line above was
+  wrong), `lib/delegate.rb` (byte for byte CRuby's, which is on the load
+  path after lib/), `lib/digest/sha256.rb` (no such CRuby feature, and
+  nothing requires it). All smokes unchanged; examples/blog `prails test`
+  7 runs, 0 failures.
+- Dead once por builds on PicoRuby master: a built-in of the same name
+  wins over lib/ for `thread`, `monitor` (host-full builds
+  mruby-task-thread and mruby-task-monitor, d69c8b2d, so build_config.rb's
+  two gem lines go too), `io/wait`, `io/nonblock` (picoruby-socket) and
+  `digest` with md5/sha1/sha2 (picoruby-digest, cd0d5f73).
+  `picoruby_on_rails/io_select.rb` too: picoruby-socket replaces
+  `IO.select` for every IO (b1f4c2c8), and a bare `IO.select` there lets
+  other threads run, keeps its timeout and wakes on data.
+- Breaks on PicoRuby master: `lib/openssl.rb` subclasses `Digest::Class`
+  from our digest.rb, which the built-in Digest has not; `require
+  "openssl"` raises NameError. The built-in also lacks `Digest::X.file`,
+  `dup` shares the state with the original, and `==` is false against a
+  hex string and an equal digest. Fix in picoruby-digest, then adapt
+  openssl.rb.
+- Still waiting on the mruby pin: thread_group.rb (#7921), timeout.rb
+  (falls back to CRuby's with ThreadGroup), `const_source_location` (#7914).

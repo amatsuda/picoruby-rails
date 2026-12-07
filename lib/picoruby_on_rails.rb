@@ -47,7 +47,6 @@ require "picoruby_on_rails/module"
 require "picoruby_on_rails/encoding"
 require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.respond_to?(:popen)
-require "picoruby_on_rails/file_test" if Object.const_defined?(:File) && File.const_defined?(:Stat)
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 require "picoruby_on_rails/try_convert"
 require "picoruby_on_rails/thread_group" if Object.const_defined?(:Thread) && !Object.const_defined?(:ThreadGroup)
