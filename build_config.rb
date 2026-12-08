@@ -8,6 +8,9 @@ ENV["INSTALL_DIR"] ||= "#{__dir__}/build/bin"
 load "#{MRUBY_ROOT}/build_config/host-full.rb"
 
 MRuby::Build.new do |conf|
+  # StringIO, in C: CRuby's is a C extension
+  conf.gem github: "ksss/mruby-stringio"
+
   # File.stat, File.lstat and File::Stat: FileUtils needs them (chmod_R,
   # cp, rm_rf), and mruby-io leaves them out
   conf.gem(ENV["MRUBY_FILE_STAT"] || File.expand_path("../../ksss/mruby-file-stat", __dir__)) do

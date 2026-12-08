@@ -104,7 +104,7 @@ extension is passed over by `Bundler.require` with a warning.
   String#unicode_normalize, Kernel#system, File.birthtime, RubyGems, Array#to_ary and
   Hash#merge conversion, Module#ruby2_keywords and #const_source_location, a Ractor stand-in,
   the HTTP server). Thread, Mutex, Queue and Monitor are mruby's own gems (`build_config.rb`).
-- `lib/*.rb` stdlib stand-ins (`stringio`, `strscan`, `delegate`, `timeout`, `rbconfig`,
+- `lib/*.rb` stdlib stand-ins (`delegate`, `timeout`, `rbconfig`,
   `etc`, `tmpdir`, empty `thread`/`monitor`).
 - `lib/picoruby_on_rails/patches/` temporary workarounds inside third-party gems, each tied to
   a pending PicoRuby/mruby fix.
