@@ -35,13 +35,6 @@ if ENV["POR_TRACE"]
   end
 end
 
-# RUBY_RELEASE_DATE: CRuby has it beside RUBY_VERSION; PicoRuby puts the
-# date in RUBY_DESCRIPTION only ("picoruby 4.0.6 (2026-12-05 revision ...)").
-# WEBrick's Server header reads it. Shim until PicoRuby defines it.
-unless Object.const_defined?(:RUBY_RELEASE_DATE)
-  RUBY_RELEASE_DATE = RUBY_DESCRIPTION[/\(\s*(\d{4}-\d{2}-\d{2})/, 1] || MRUBY_RELEASE_DATE
-end
-
 require "picoruby_on_rails/caller_locations"
 require "picoruby_on_rails/module"
 require "picoruby_on_rails/encoding"
@@ -50,7 +43,6 @@ require "picoruby_on_rails/system" if Object.const_defined?(:Process) && IO.resp
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 require "picoruby_on_rails/try_convert"
 require "picoruby_on_rails/thread_group" if Object.const_defined?(:Thread) && !Object.const_defined?(:ThreadGroup)
-require "picoruby_on_rails/io_select" if Object.const_defined?(:Task) && IO.respond_to?(:select)
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.

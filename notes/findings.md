@@ -1380,3 +1380,21 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   `prails test` 7 runs, 0 failures.
 - Needs a PicoRuby with #615: without it `require "openssl"` raises
   NameError, as it already does on PicoRuby master.
+
+## 2026-12-08: built-ins of PicoRuby master in place of lib/
+
+- Gone: `lib/thread.rb`, `lib/monitor.rb`, `lib/io/wait.rb` and
+  `lib/io/nonblock.rb` (a built-in of the same name is already loaded, so
+  `require` answers false and never reaches them), the two mruby-task gem
+  lines of build_config.rb (host-full.rb has them),
+  `picoruby_on_rails/io_select.rb` (picoruby-socket's `IO.select` lets the
+  other threads run; ours only polled it) and the `RUBY_RELEASE_DATE`
+  fallback (picoruby/picoruby#619).
+- Checked on PicoRuby master 71127150: all smokes unchanged; examples/blog
+  `prails test` 7 runs, 0 failures; `prails s` answers 4 concurrent
+  requests for /posts in 0.34 s.
+- Found on the way: on a fresh checkout Rails' first boot writes
+  tmp/local_secret.txt with `File.binwrite(path, key, perm: 0o600)`, and
+  mruby-io's `IO.binwrite` takes no options (the Hash becomes the offset:
+  TypeError from seek); `IO.write` takes `perm:` but creates the file
+  0644. Our earlier runs had the file already. Fix in mruby-io.
