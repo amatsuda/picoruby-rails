@@ -1398,3 +1398,16 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   mruby-io's `IO.binwrite` takes no options (the Hash becomes the offset:
   TypeError from seek); `IO.write` takes `perm:` but creates the file
   0644. Our earlier runs had the file already. Fix in mruby-io.
+
+## 2026-12-08: StringScanner from picoruby-strscan
+
+- Gone: `lib/strscan.rb`. picoruby-strscan (picoruby/picoruby#627,
+  c2065333; built by host-full.rb) is StringScanner in Ruby over
+  `Regexp#__smatch`, which matches anchored at the scan pointer, and finds
+  a String pattern byte by byte, binary data too.
+- Ours searched the rest of the String on every scan and dropped a match
+  that did not start at the pointer: a scan that fails read the whole
+  rest. `"word " * 4000` with a failing `scan(/\d+/)` per token: 1450 ms
+  ours, 19 ms built in; an ERB-like 26 KB template: 18 ms and 9 ms.
+- All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
+- Checked on PicoRuby master eb2bba5b.
