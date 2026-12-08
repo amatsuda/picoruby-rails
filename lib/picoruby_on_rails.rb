@@ -68,8 +68,9 @@ module PicoRubyOnRails
 
   # Built-in PicoRuby gems that share a name with a CRuby library on
   # $LOAD_PATH but not its API. `require` takes the file for these instead
-  # of the built-in: picoruby-logger's Logger has no Formatter, Severity,
-  # #add or #formatter=, which Rails and the logger gem's own subclasses use.
+  # of the built-in: picoruby-logger's Logger#level answers a Symbol, and
+  # Rails compares it with the Integer severities (level <= INFO); it also
+  # has no @logdev and writes each entry to STDOUT as well.
   # picoruby-uri has URI.parse but no URI::DEFAULT_PARSER, URI::RFC2396_Parser
   # or the generic URI classes Rack and Action Dispatch use.
   # picoruby-drb's DRb has neither the drb gem's API nor its error classes
