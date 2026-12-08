@@ -1411,3 +1411,19 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   ours, 19 ms built in; an ERB-like 26 KB template: 18 ms and 9 ms.
 - All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
 - Checked on PicoRuby master eb2bba5b.
+
+## 2026-12-08: Date and DateTime from picoruby-date
+
+- Gone: `lib/date.rb`. picoruby-date (PicoRuby branches picoruby-date,
+  picoruby-date-parse, picoruby-datetime; three stacked PRs) gives Date,
+  Date.parse/_parse/strptime and DateTime on the mruby VM, built by
+  host-full.rb.
+- Fixed on the way, against CRuby: the shim put negative years a day off
+  (Hinnant's C floor idiom under Ruby's floored division), returned a
+  DateTime for Date + a fraction (CRuby keeps the fraction in the Date),
+  made Date#to_date a copy, wrote jisx0301 without the era, answered a
+  Date for Date.parse("2024") (CRuby raises), and had hour, to_i and the
+  rest public on Date (private or absent in CRuby).
+- All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures,
+  on a fresh checkout: Rails wrote tmp/local_secret.txt itself (0600) now
+  that PicoRuby's mruby has IO.binwrite with perm: (mruby#7936).
