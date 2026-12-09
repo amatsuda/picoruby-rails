@@ -1495,3 +1495,20 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
 - Needs a PicoRuby build from master 4accf7f9 or later.
 - All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
   Checked on PicoRuby master d3b69a9d.
+
+## 2026-12-09: Pathname from picoruby-pathname
+
+- Gone: `lib/pathname.rb`, which loaded CRuby's pathname_builtin.rb from a
+  ruby checkout, wrote the C methods of pathname.c in Ruby, then loaded
+  the standard library's pathname.rb. The picoruby-pathname gem
+  (PicoRuby #637) is that port in PicoRuby, with find,
+  rmtree and Pathname.mktmpdir, and `require "pathname"` takes it before
+  the load path.
+- Against CRuby, a probe of path arithmetic, find without a block,
+  Pathname.mktmpdir with and without a block, mkpath and rmtree answers
+  the same.
+- Already broken before this, and still: `Pathname#find` with a block,
+  since CRuby's find.rb asks `Encoding.find("filesystem")`, which the
+  Encoding shim does not know.
+- All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
+  Checked on PicoRuby master d3829d15.
