@@ -1570,3 +1570,27 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   Boot to /up in 8 s. All smokes unchanged; `prails test` 7 runs, 0
   failures.
 - Candidate for PicoRuby: mruby-io-copy-stream in host-full.rb.
+
+## 2026-12-10: YAML's API from picoruby-yaml
+
+- `lib/psych.rb` (105 lines: Psych over picoruby-yaml, with its own load
+  options, safe_* names, error classes and tag tables) is down to
+  `require "yaml"`, and `lib/yaml.rb` to `Psych = YAML` and the two
+  version constants. picoruby-yaml (PicoRuby #638)
+  gives YAML CRuby's load/safe_load/unsafe_load and their _file forms with
+  their keywords, dump/safe_dump with an io, the tag tables and the errors.
+  `Psych = YAML` stays here: the gem keeps the name YAML only.
+- Unlike the shim, safe_load now refuses a Symbol it is not permitted
+  (Psych::DisallowedClass) and load/safe_load an alias without
+  `aliases: true` (Psych::AliasesNotEnabled), and an empty document loads
+  as nil, not {}, as in CRuby.
+- picoruby-yaml's parser already loaded the YAML Rails and the blog load
+  (the en.yml locales of Active Support, Active Model, Active Record,
+  Action View and the app template; the blog's database.yml and en.yml)
+  as CRuby does: 7 of 7 the same.
+- Not CRuby's yet: malformed YAML (`a: [1`) loads as text where CRuby
+  raises Psych::SyntaxError, a `:sym:` key loads as `{"" => "sym: ..."}`,
+  every Hash key loads as a String, and tags in a document are not read.
+  Psych::Coder and YAML::Omap are still absent.
+- All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
+  Checked on PicoRuby master 8cfec3ca.
