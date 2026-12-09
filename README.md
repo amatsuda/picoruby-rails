@@ -100,10 +100,10 @@ extension is passed over by `Bundler.require` with a warning.
 ## Layout
 
 - `lib/picoruby_on_rails.rb` loads the shims, each only when the build lacks the feature.
-- `lib/picoruby_on_rails/*.rb` core shims (Thread.each_caller_location, Encoding names,
-  String#unicode_normalize, RubyGems, Array#to_ary and Hash#merge conversion,
-  Module#ruby2_keywords, a Ractor stand-in, the HTTP server). Thread, Mutex, Queue, Monitor
-  and ThreadGroup are mruby's own gems (`build_config.rb`).
+- `lib/picoruby_on_rails/*.rb` core shims (Encoding names, String#unicode_normalize,
+  RubyGems, Array#to_ary and Hash#merge conversion, Module#ruby2_keywords, a Ractor stand-in,
+  the HTTP server). Thread, Mutex, Queue, Monitor and ThreadGroup are mruby's own gems
+  (`build_config.rb`), and Thread.each_caller_location is mruby-kernel-ext's.
 - `lib/*.rb` stand-ins for C extensions and stdlib (`rbconfig`, `etc`, `pathname`, `psych`/`yaml`,
   `openssl`, `zlib`, `bigdecimal`, and stubs such as `puma`, `bootsnap`, `nokogiri`, `prism`).
 - `lib/picoruby_on_rails/patches/` temporary workarounds inside third-party gems, each tied to

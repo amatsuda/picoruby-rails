@@ -1482,3 +1482,16 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   BigDecimal(float, 13 or 14) can differ in the last digit.
 - All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
   Checked on PicoRuby master d3b69a9d.
+
+## 2026-12-09: Thread.each_caller_location from mruby
+
+- Gone: `lib/picoruby_on_rails/caller_locations.rb`. PicoRuby's mruby
+  sync (4accf7f9) has mruby/mruby#7938: mruby-kernel-ext's
+  Thread.each_caller_location, with Ruby 3.4's start and length.
+- Against CRuby, the frames it yields match with no arguments, with a
+  start, with a start and a length, and with no caller. Labels are
+  mruby's Location#label ("outer", where CRuby 3.4 says "Object#outer"),
+  as they were through the shim.
+- Needs a PicoRuby build from master 4accf7f9 or later.
+- All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
+  Checked on PicoRuby master d3b69a9d.
