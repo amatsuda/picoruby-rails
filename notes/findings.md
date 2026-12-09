@@ -1441,3 +1441,18 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   backticks with their status.
 - All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
   Checked on PicoRuby master 6e1da20f.
+
+## 2026-12-09: the shims PicoRuby's mruby pin made unnecessary
+
+- PicoRuby's mruby pin (a51fac84c) has ThreadGroup in mruby-task-thread
+  (mruby/mruby#7921) and Module#const_source_location in mruby-metaprog
+  (mruby/mruby#7914), which the 2026-12-07 entry was waiting for.
+- Gone: `lib/picoruby_on_rails/thread_group.rb`, the const_source_location
+  half of `module.rb`, and `lib/timeout.rb`. The timeout gem's timeout.rb
+  loads now and times out: `Timeout.timeout(0.3) { sleep 2 }` raises
+  Timeout::Error after 0.3 s, where the stub ran the block to the end.
+- Gone too: `lib/tmpdir.rb`. It only loaded CRuby's tmpdir.rb when the
+  build has File::Stat, and this project's build always has it
+  (mruby-file-stat); CRuby's file is found on the load path by itself.
+- All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
+  Checked on PicoRuby master 6e1da20f.

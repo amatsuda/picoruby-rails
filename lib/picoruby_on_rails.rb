@@ -41,7 +41,6 @@ require "picoruby_on_rails/encoding"
 require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 require "picoruby_on_rails/try_convert"
-require "picoruby_on_rails/thread_group" if Object.const_defined?(:Thread) && !Object.const_defined?(:ThreadGroup)
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
