@@ -1456,3 +1456,29 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   (mruby-file-stat); CRuby's file is found on the load path by itself.
 - All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
   Checked on PicoRuby master 6e1da20f.
+
+## 2026-12-09: BigDecimal from picoruby-bigdecimal
+
+- Gone: `lib/bigdecimal.rb` and `lib/bigdecimal/util.rb`. picoruby-bigdecimal
+  (PicoRuby #635 and #636) gives BigDecimal, Kernel#BigDecimal, bigdecimal/util,
+  `**`/`power`/`sqrt` and BigMath.exp/log on the mruby VM, built by
+  host-full.rb, with CRuby 4.1's precision rules.
+- The shim held an exact Rational, so it never rounded as BigDecimal does:
+  of 51 probe expressions, about 30 answered unlike CRuby's bigdecimal
+  4.1.3. Among them: summing BigDecimal(1)/i for i in 1..300 raised
+  RangeError, `BigDecimal(nil)` was 0, `BigDecimal("1") + nil` was 1,
+  `BigDecimal(1.23456, 3)` ignored the precision, `round(half: :even)`
+  raised, and `/` kept 20 digits where CRuby keeps 32.
+- Now 108 of the 110 probe output lines match CRuby. The two that do not:
+  `BigDecimal.new`'s NoMethodError message names Class (mruby's wording),
+  and `1 == BigDecimal("1")` is false until mruby's Integer#== asks the
+  other operand (mruby#7991, merged, not in PicoRuby's mruby pin yet).
+- Per call, against the shim: parse 4.4 us (6.2), + 1.5 (1.1), * 1.3
+  (1.1), round(2) 0.6 (2.4), to_s("F") 1.6 (5.1). On long numbers it is
+  far behind CRuby's C: 2000 rounds of x * 1.0001 / 1.00005 (precision
+  39770 at the end) take 3.5 s, CRuby 0.09 s.
+- Not CRuby's yet (the gem's README lists them): a shift past about
+  250,000 digits raises RangeError (mruby-bigint's 10**n cap), and
+  BigDecimal(float, 13 or 14) can differ in the last digit.
+- All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
+  Checked on PicoRuby master d3b69a9d.
