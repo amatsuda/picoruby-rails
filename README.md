@@ -25,11 +25,12 @@ bin/build-picoruby clean          # any rake arguments
 
 PicoRuby links OpenSSL. On macOS with Homebrew's `openssl@3`, which is not on the compiler's
 default paths, the link fails with `ld: library 'ssl' not found` unless the build is told
-where it is:
+where it is. `bin/build-picoruby` sets the flags when `/opt/homebrew/opt/openssl@3` is there
+and `LDFLAGS` and `CFLAGS` are not; for any other layout, set them:
 
 ```console
-export LDFLAGS=-L/opt/homebrew/opt/openssl@3/lib
-export CFLAGS=-I/opt/homebrew/opt/openssl@3/include
+export LDFLAGS=-L/path/to/openssl/lib
+export CFLAGS=-I/path/to/openssl/include
 ```
 
 `bin/por` uses `build/bin/picoruby` when it is there, PicoRuby's own `bin/picoruby` when

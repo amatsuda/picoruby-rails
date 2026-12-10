@@ -8,4 +8,10 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 PICORUBY_ROOT=${PICORUBY_ROOT:-/Users/a_matsuda/src/github.com/picoruby/picoruby}
 cd "$PICORUBY_ROOT"
 if [ $# -eq 0 ]; then set -- -j8; fi
+# PicoRuby links OpenSSL; Homebrew's openssl@3 is off the compiler's default
+# paths, so the link fails with `ld: library 'ssl' not found` unless the
+# flags say where it is (README). Set them here when nothing else has.
+if [ -z "${LDFLAGS:-}" ] && [ -z "${CFLAGS:-}" ] && [ -d /opt/homebrew/opt/openssl@3 ]; then
+  export LDFLAGS=-L/opt/homebrew/opt/openssl@3/lib CFLAGS=-I/opt/homebrew/opt/openssl@3/include
+fi
 MRUBY_CONFIG="$HERE/build_config.rb" exec rake "$@"
