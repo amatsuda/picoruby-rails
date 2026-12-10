@@ -1611,3 +1611,12 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
 - All smokes unchanged (session-smoke's encrypted cookies go through
   Cipher and HMAC); examples/blog `prails test` 7 runs, 0 failures.
   Checked on PicoRuby master d28b51af plus the picoruby-openssl branch.
+
+## 2026-12-10: mruby-file-stat's spec as it is
+
+build_config.rb reopened mruby-file-stat's spec to drop its mruby-time
+dependency, which picoruby-time conflicts with. The gem only calls
+`Time.at` by name. **Upstream** fix: ksss/mruby-file-stat#37 leaves
+mruby-time out when a gem configured before it declares a conflict with
+it; the block here goes. Needs that checkout at or past the merge.
+Smokes and examples/blog unchanged on a build with it.

@@ -16,9 +16,5 @@ MRuby::Build.new do |conf|
 
   # File.stat, File.lstat and File::Stat: FileUtils needs them (chmod_R,
   # cp, rm_rf), and mruby-io leaves them out
-  conf.gem(ENV["MRUBY_FILE_STAT"] || File.expand_path("../../ksss/mruby-file-stat", __dir__)) do
-    # it asks for mruby-time for Time.at; picoruby-time has that and
-    # conflicts with mruby-time. This runs after the gem's own spec.
-    dependencies.reject! { |d| d[:gem] == "mruby-time" }
-  end
+  conf.gem(ENV["MRUBY_FILE_STAT"] || File.expand_path("../../ksss/mruby-file-stat", __dir__))
 end
