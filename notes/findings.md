@@ -1594,3 +1594,20 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   Psych::Coder and YAML::Omap are still absent.
 - All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
   Checked on PicoRuby master 8cfec3ca.
+
+## 2026-12-10: OpenSSL from picoruby-openssl
+
+- Gone: `lib/openssl.rb` (327 lines). picoruby-openssl (a PicoRuby branch,
+  not yet a PR) is that layer in PicoRuby, built by host-full.rb: Digest,
+  HMAC, PKCS5 and KDF, Cipher (AES-CBC and AES-GCM over MbedTLS::Cipher),
+  Random and the comparisons, with tests against CRuby's openssl 4.0.2.
+- Fixed on the way, against CRuby: `Cipher#name` answers "AES-256-GCM"
+  (the shim downcased it), an unknown digest raises
+  OpenSSL::Digest::DigestError and an unknown cipher CipherError (both
+  were RuntimeError), a wrong GCM tag raises Cipher::AuthTagError, a
+  missing key raises CipherError ("key not set") instead of a TypeError
+  from Mbed TLS, SHA384 and SHA512 are there, and `OpenSSL.secure_compare`
+  and `OpenSSL::KDF.pbkdf2_hmac` are new.
+- All smokes unchanged (session-smoke's encrypted cookies go through
+  Cipher and HMAC); examples/blog `prails test` 7 runs, 0 failures.
+  Checked on PicoRuby master d28b51af plus the picoruby-openssl branch.
