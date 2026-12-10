@@ -43,9 +43,4 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
-
-  # The database is in memory (config/database.yml) and config/environment.rb
-  # loads db/schema.rb into it. Keeping the test schema up to date checks for
-  # pending migrations on a connection of its own, to a new, empty database.
-  config.active_record.maintain_test_schema = false
 end

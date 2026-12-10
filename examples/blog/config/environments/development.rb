@@ -31,11 +31,6 @@ Rails.application.configure do
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log
 
-  # Raise an error on page load if there are pending migrations: not with an
-  # in-memory database (config/database.yml), since the check opens a
-  # connection of its own, to a new, empty one.
-  config.active_record.migration_error = false
-
   # Highlight code that triggered database queries in logs.
   config.active_record.verbose_query_logs = true
 
