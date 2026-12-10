@@ -1,22 +1,31 @@
-# `rails server -u picoruby` / `rackup -s picoruby`: the HTTP server in
-# picoruby_on_rails/http_server.rb as a Rackup handler.
-require "picoruby_on_rails/http_server"
+# `rails server`, `rails server -u picoruby`, `rackup -s picoruby`: WEBrick,
+# through rackup's own handler for it. WEBrick runs on PicoRuby as it is:
+# picoruby-socket's sockets are IOs and its IO.select lets the other
+# threads run, and mruby-task-thread has the threads and ThreadGroups it
+# wants. This handler adds the defaults of `rails server` (127.0.0.1:3000,
+# where rackup's WEBrick has localhost:8080) and POR_RAISE.
+require "rackup/handler/webrick"
 
 module Rackup
   module Handler
     class PicoRuby
-      def self.run(app, **options)
-        yield nil if block_given?
+      def self.run(app, **options, &block)
         # POR_RAISE=1: let exceptions out of Rails to the server's log
         # instead of the 500 page
         if ENV["POR_RAISE"] && defined?(Rails) && Rails.application
           Rails.application.env_config["action_dispatch.show_exceptions"] = :none
         end
-        PicoRubyOnRails::HTTPServer.run(app, host: options[:Host] || "127.0.0.1", port: (options[:Port] || 3000).to_i)
+        options[:Host] ||= "127.0.0.1"
+        options[:Port] ||= 3000
+        WEBrick.run(app, **options, &block)
       end
 
       def self.valid_options
         { "Host=HOST" => "Hostname to listen on (default: 127.0.0.1)", "Port=PORT" => "Port to listen on (default: 3000)" }
+      end
+
+      def self.shutdown
+        WEBrick.shutdown
       end
     end
 

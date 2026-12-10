@@ -11,6 +11,9 @@ MRuby::Build.new do |conf|
   # StringIO, in C: CRuby's is a C extension
   conf.gem github: "ksss/mruby-stringio"
 
+  # IO.copy_stream: WEBrick sends a file body with it
+  conf.gem gemdir: "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-io-copy-stream"
+
   # File.stat, File.lstat and File::Stat: FileUtils needs them (chmod_R,
   # cp, rm_rf), and mruby-io leaves them out
   conf.gem(ENV["MRUBY_FILE_STAT"] || File.expand_path("../../ksss/mruby-file-stat", __dir__)) do

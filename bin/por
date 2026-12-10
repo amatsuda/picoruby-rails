@@ -33,6 +33,14 @@ GEMFILE=${GEMFILE:-$HERE/Gemfile}
 # missing (run bundle install) is the one to see, so a failure ends here.
 # RUBYOPT is cleared: under bundle exec it loads the bundle before `before`.
 PATHS=$(RUBYOPT= BUNDLE_GEMFILE=$GEMFILE ruby -e 'before = $LOAD_PATH.dup; require "bundler/setup"; puts(($LOAD_PATH - before).select { |d| File.directory?(d) }, RbConfig::CONFIG["rubylibdir"])') || exit $?
+# WEBrick, which serves `rails server` here (lib/rackup/handler/picoruby.rb),
+# from CRuby's gems when the bundle has none: a generated app's Gemfile
+# names puma, not webrick
+if ! grep -q '/webrick-' <<< "$PATHS"; then
+  WEBRICK=$(RUBYOPT= ruby -e 'print Gem::Specification.find_by_name("webrick").full_require_paths.join("\n")' 2>/dev/null)
+  [ -n "$WEBRICK" ] && PATHS="$PATHS
+$WEBRICK"
+fi
 TMP=$(mktemp -t por.XXXXXX.rb)
 {
   # in place, as CRuby would have it; $: names the same Array

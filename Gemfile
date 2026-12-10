@@ -5,3 +5,5 @@ source "https://rubygems.org"
 
 gem "rails", path: ENV.fetch("RAILS", "/Users/a_matsuda/src/github.com/rails/rails")
 gem "propshaft"
+# the server of `rails server` on PicoRuby (lib/rackup/handler/picoruby.rb)
+gem "webrick"

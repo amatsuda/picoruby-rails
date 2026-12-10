@@ -12,9 +12,10 @@ patches for submodules that are not applied here.
 
 ## Building PicoRuby for it
 
-picoruby-on-rails runs on PicoRuby's own host build plus the gems Rails needs from it
-(today `mruby-file-stat`, for `File.stat`, `File.lstat` and `File::Stat`). `build_config.rb`
-loads PicoRuby's `build_config/default.rb` and adds them, and builds into `build/` here,
+picoruby-on-rails runs on PicoRuby's full host build plus the gems Rails needs from it
+(today `mruby-stringio`; `mruby-file-stat`, for `File.stat`, `File.lstat` and `File::Stat`;
+and `mruby-io-copy-stream`, for WEBrick's `IO.copy_stream`). `build_config.rb`
+loads PicoRuby's `build_config/host-full.rb` and adds them, and builds into `build/` here,
 leaving the PicoRuby checkout and its `build/host` alone:
 
 ```console
@@ -45,6 +46,7 @@ bin/por path/to/script.rb         # run a script
 POR_TRACE=1 bin/por zeitwerk      # print every require, to locate hangs
 bin/compile-survey activesupport  # compile every .rb of a framework with mrbc
 bin/prails -v                     # prails: the rails command, run on PicoRuby
+(cd examples/blog && ../../bin/prails db:prepare)   # its databases, once
 (cd examples/blog && ../../bin/prails s)            # serve the app: http://127.0.0.1:3000/posts
 (cd examples/blog && ../../bin/prails s -p 8080)    # on another port
 (cd examples/blog && POR_RAISE=1 ../../bin/prails s)  # exceptions to the server log, not the 500 page
@@ -54,11 +56,8 @@ bin/prails new myapp --skip-bundle --skip-git        # a new app, as CRuby's rai
 
 `examples/blog` is what `rails new blog --minimal --skip-bundle --skip-git` and `rails
 generate scaffold Post title:string body:text` write, run on PicoRuby through
-`bin/prails`, one commit per step, followed by what the in-memory database needs:
-`:memory:` for development and test in `config/database.yml`, `db/schema.rb` (from
-`rails db:migrate`) loaded at the end of `config/environment.rb`, and the checks for
-pending migrations off (`migration_error` in development, `maintain_test_schema` in test),
-since each opens a connection of its own, to a new, empty database. `prails s` in
+`bin/prails`, one commit per step, with `db/schema.rb` from `rails db:migrate`. `prails
+db:prepare` makes its databases (`storage/*.sqlite3`, ignored by git); then `prails s` in
 `examples/blog` serves its posts at http://127.0.0.1:3000/posts, and `prails test` runs
 the scaffold's tests.
 
@@ -68,9 +67,13 @@ under one) it runs the app's own `bin/rails`, a stock binstub: Rails execs
 `Gem.ruby` on it, and `Gem.ruby` is `bin/picoruby` here. Put this `bin/` on `PATH` to type
 `prails server` (and `-p PORT`, `-b HOST`). The app's binstubs say `#!/usr/bin/env
 picoruby`, as Rails writes them on PicoRuby: with this `bin/` first on `PATH`, running
-`bin/rails` directly goes through `bin/picoruby`, which is `bin/por`. Rackup's default handler is the PicoRuby one (`lib/rackup/handler/picoruby.rb`, made the default by
-`patches/rackup_handler.rb`). The data lasts as long as the server. The server (`lib/picoruby_on_rails/http_server.rb`) handles one request at a time,
-one per connection.
+`bin/rails` directly goes through `bin/picoruby`, which is `bin/por`. The server is WEBrick,
+which runs on PicoRuby as it is (picoruby-socket's sockets are IOs, and mruby-task-thread has
+the threads and groups it wants): `webrick` is in this repo's Gemfile, and `bin/por` takes the
+gem from CRuby's when an app's bundle has none. The `picoruby` Rackup handler
+(`lib/rackup/handler/picoruby.rb`) is rackup's WEBrick one with the defaults of `rails server`
+and `POR_RAISE`, and the `puma` handler is the same, so `rails server` needs no `-u`. The data
+lasts as long as the server.
 
 Environment: `PICORUBY` (binary, default `build/bin/picoruby`, else PicoRuby's `bin/picoruby`),
 `RAILS` (edge checkout), `BUNDLE_GEMFILE` (the Gemfile whose bundle is the load path; default:
@@ -101,8 +104,8 @@ extension is passed over by `Bundler.require` with a warning.
 
 - `lib/picoruby_on_rails.rb` loads the shims, each only when the build lacks the feature.
 - `lib/picoruby_on_rails/*.rb` core shims (Encoding names, String#unicode_normalize,
-  RubyGems, Array#to_ary and Hash#merge conversion, Module#ruby2_keywords, a Ractor stand-in,
-  the HTTP server). Thread, Mutex, Queue, Monitor and ThreadGroup are mruby's own gems
+  RubyGems, Array#to_ary and Hash#merge conversion, Module#ruby2_keywords, a Ractor
+  stand-in). Thread, Mutex, Queue, Monitor and ThreadGroup are mruby's own gems
   (`build_config.rb`), and Thread.each_caller_location is mruby-kernel-ext's.
 - `lib/*.rb` stand-ins for C extensions and stdlib (`rbconfig`, `etc`, `psych`/`yaml`, `openssl`,
   `zlib`, and stubs such as `puma`, `bootsnap`, `nokogiri`, `prism`).

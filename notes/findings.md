@@ -1529,3 +1529,44 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   `#full_message`. `Rails::Command.invoke` calls detailed_message on an
   unrecognized command and dies with NoMethodError instead of its
   "Unrecognized command" message. Candidate for mruby.
+
+## 2026-12-10: examples/blog's databases are files, as rails new writes them
+
+- `config/database.yml` names storage/development.sqlite3 and
+  storage/test.sqlite3 again, `config/environment.rb` no longer loads
+  db/schema.rb, and `migration_error` and `maintain_test_schema` are back
+  to their defaults: the config is the template's (--minimal) in full now.
+  picoruby-sqlite3 opens the host's files (host-full.rb builds it with
+  SQLite's unix VFS), where it once raised CantOpenException, which is why
+  the databases went to `:memory:` (5fdeb63).
+- `prails db:prepare` makes both databases and loads the schema; `prails
+  test` 7 runs, 0 failures, on a first run and a second, with
+  maintain_test_schema checking the test schema itself. The data lasts
+  across servers now.
+- Needed for WEBrick, which serves on threads: each thread took a
+  connection of the pool, and with `:memory:` a database of its own,
+  empty.
+
+## 2026-12-10: WEBrick serves rails server
+
+- Gone: `lib/picoruby_on_rails/http_server.rb` (one request at a time,
+  one per connection) and `patches/rackup_handler.rb`. On PicoRuby master
+  d3829d15 WEBrick runs as it is: what the 2026-12-06 spike needed is in
+  (picoruby-socket's sockets are IOs, its IO.select lets the other threads
+  run, mruby-task-thread has ThreadGroup), plus IO.copy_stream, which
+  WEBrick sends a file body with: mruby-io-copy-stream is in the mruby
+  pin but not in host-full.rb, so build_config.rb here builds it. Without
+  it a static file came back 200 with 0 bytes.
+- The `picoruby` handler is rackup's WEBrick one with the defaults of
+  `rails server` (127.0.0.1:3000) and POR_RAISE; `puma` names the same,
+  so rackup's default, which tries puma first, is it, and the patch that
+  made it the default goes. `webrick` is in the Gemfile; bin/por takes the
+  gem from CRuby's when an app's bundle has none (a generated app names
+  puma).
+- examples/blog over WEBrick, as the default and as `-u puma`: index,
+  create (302 to show), show with the UTF-8 title and body, HEAD, 404,
+  icon.png in full (4166 bytes), keep-alive reused the connection, 20
+  sequential GET /posts in 2.9 s, 8 concurrent in 0.72 s, SIGINT stops it.
+  Boot to /up in 8 s. All smokes unchanged; `prails test` 7 runs, 0
+  failures.
+- Candidate for PicoRuby: mruby-io-copy-stream in host-full.rb.

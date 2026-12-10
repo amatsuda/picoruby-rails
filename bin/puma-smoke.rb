@@ -26,6 +26,10 @@ end
 probe("the default handler is still the PicoRuby server", true) do
   Rackup::Handler.default.equal?(Rackup::Handler.get("picoruby"))
 end
+probe("the PicoRuby handler serves with WEBrick", true) do
+  Rackup::Handler.get("picoruby")
+  defined?(Rackup::Handler::WEBrick) == "constant" && defined?(::WEBrick::HTTPServer) == "constant"
+end
 probe("Bundler.require with gem puma loads the stub", "constant") do
   dir = Dir.mktmpdir("por-puma-smoke")
   File.write(File.join(dir, "Gemfile"), "source 'https://rubygems.org'\ngem 'puma', '>= 7.1'\n")
