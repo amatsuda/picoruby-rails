@@ -1636,3 +1636,13 @@ found three gaps fixed at the source: Time.utc/local/new take a month name
 "11/29" and a BC era mark. The one remaining difference is precision: a
 parsed fraction of a second keeps microseconds, not nanoseconds. The
 2026-11-14 entry has the story of loading CRuby's file instead.
+
+## 2026-12-11: Zlib from picoruby-zlib
+
+lib/zlib.rb (crc32 and adler32 in Ruby, everything else raising
+NotImplementedError) goes. **PicoRuby** now has picoruby-zlib in host-full
+(picoruby/picoruby#641):
+CRuby's Zlib API over a deflate of its own (a port of spinel's sp_zlib.c to
+mruby's API): deflate/inflate, gzip/gunzip, the Deflate and Inflate streams,
+GzipWriter/GzipReader over an IO. ActiveSupport::Gzip round trips and a cache
+entry compresses now. Smokes and examples/blog unchanged on a build with it.
