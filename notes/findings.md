@@ -1512,3 +1512,20 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   Encoding shim does not know.
 - All smokes unchanged; examples/blog `prails test` 7 runs, 0 failures.
   Checked on PicoRuby master d3829d15.
+
+## 2026-12-10: Rails execs the app's bin/rails itself
+
+- Gone: `patches/app_loader.rb`. PicoRuby's mruby pin (ceca22c3d) has
+  mruby-task 023619b5d, which ticks from a thread on POSIX instead of an
+  interval timer, so a program exec'ed from PicoRuby is no longer killed
+  by SIGALRM. `Rails::AppLoader.exec_app` execs `Gem.ruby` (bin/picoruby,
+  which is bin/por) on the app's bin/rails, as on CRuby. `exe/bundle`
+  execs too, instead of running the command under system and reprinting
+  its output when done; the exit status is the command's own (an unknown
+  rails command 1, an unknown bundle command 15).
+- Checked in examples/blog on PicoRuby master d3829d15: prails -v, prails
+  runner, bundle exec rails -v, bundle -v.
+- Found on the way: mruby has no `Exception#detailed_message` or
+  `#full_message`. `Rails::Command.invoke` calls detailed_message on an
+  unrecognized command and dies with NoMethodError instead of its
+  "Unrecognized command" message. Candidate for mruby.

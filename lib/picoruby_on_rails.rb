@@ -48,7 +48,6 @@ module PicoRubyOnRails
     # "gem/file" => "picoruby_on_rails/patches/name"
     "concurrent/utility/engine" => "picoruby_on_rails/patches/concurrent_engine",
     "rackup/handler" => "picoruby_on_rails/patches/rackup_handler",
-    "rails/app_loader" => "picoruby_on_rails/patches/app_loader",
     "rails/application/configuration" => "picoruby_on_rails/patches/erb_implementation",
     "rails/source_annotation_extractor" => "picoruby_on_rails/patches/source_annotation_extractor",
     # CRuby's time.rb, which picoruby-time (built in) keeps from loading;

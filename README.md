@@ -64,8 +64,8 @@ the scaffold's tests.
 
 `bin/prails` is the `rails` command the rails gem
 installs, run on PicoRuby through `bin/por`: as on CRuby, inside an app (or any directory
-under one) it runs the app's own `bin/rails`, a stock binstub, in the same process
-(`patches/app_loader.rb`; Rails would exec a new Ruby). Put this `bin/` on `PATH` to type
+under one) it runs the app's own `bin/rails`, a stock binstub: Rails execs
+`Gem.ruby` on it, and `Gem.ruby` is `bin/picoruby` here. Put this `bin/` on `PATH` to type
 `prails server` (and `-p PORT`, `-b HOST`). The app's binstubs say `#!/usr/bin/env
 picoruby`, as Rails writes them on PicoRuby: with this `bin/` first on `PATH`, running
 `bin/rails` directly goes through `bin/picoruby`, which is `bin/por`. Rackup's default handler is the PicoRuby one (`lib/rackup/handler/picoruby.rb`, made the default by

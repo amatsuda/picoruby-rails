@@ -11,17 +11,10 @@
 # Anything else is for CRuby's Bundler: PicoRuby has no RubyGems, bin/por
 # takes its load path from the bundle CRuby installs, and a program such
 # as kamal runs where its gems are. `bundle` is the one on PATH.
-#
-# system, not exec, until mruby's tick is a thread (mruby-task
-# task-tick-thread): the interval timer survives execve and its SIGALRM
-# kills the program exec hands over to. A child of fork has no timer, and
-# system here collects the output and prints it when the command is done.
 args = ARGV
 if args[0] == "exec" && args[1] == "rails"
   rails = File.join(ENV.fetch("RAILS"), "railties/exe/rails")
-  system Gem.ruby, rails, *args[2..]
+  exec Gem.ruby, rails, *args[2..]
 else
-  system "bundle", *args
+  exec "bundle", *args
 end
-status = $?
-exit(status ? (status.exitstatus || 1) : 127)
