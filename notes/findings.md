@@ -1620,3 +1620,19 @@ dependency, which picoruby-time conflicts with. The gem only calls
 mruby-time out when a gem configured before it declares a conflict with
 it; the block here goes. Needs that checkout at or past the merge.
 Smokes and examples/blog unchanged on a build with it.
+
+## 2026-12-11: time.rb's methods from picoruby-time and picoruby-date
+
+"time" leaves PREFER_FILE: `require "time"` takes picoruby-time as it is.
+**Upstream** picoruby/picoruby#643: picoruby-time has Time#httpdate,
+#rfc2822 (rfc822) and #rfc3339 on every VM, and picoruby-date carries the
+`class << Time` half of CRuby's time.rb (time gem 0.5.0, copied as it is)
+over its `Date._parse`: Time.parse, strptime, httpdate, rfc2822, xmlschema
+(iso8601), rfc3339 and zone_offset. picoruby-time's Time.parse and the
+others are stubs that `require "date"` and call again, so `require "time"`
+alone has them, as on CRuby. Running the time gem's own tests against it
+found three gaps fixed at the source: Time.utc/local/new take a month name
+(time.rb's RFC 850 httpdate branch passes "Nov"), and Date._parse takes
+"11/29" and a BC era mark. The one remaining difference is precision: a
+parsed fraction of a second keeps microseconds, not nanoseconds. The
+2026-11-14 entry has the story of loading CRuby's file instead.
