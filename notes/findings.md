@@ -1660,3 +1660,13 @@ it when that starts. Nothing under `prails test` requires drb: the Etc
 shim says one processor, and the blog is below the threshold besides.
 picoruby-drb's DRb stays defined, as the built-in has it; nothing looks
 at it. Smokes and examples/blog unchanged on that Rails.
+
+## 2026-12-13: Array#to_ary from mruby
+
+The `Array#to_ary` shim goes: mruby defines the identity itself since
+bc4972d3e (2026-12-10), beside `to_a` and `to_s`, and PicoRuby's submodule
+has it (ff763d28a, in master 5c332953). Action View's collection
+rendering, `fields_for` and the renderer's `respond_to?(:to_ary)` checks
+see the same method as on CRuby. The `Hash#merge` conversion stays, for
+the reason in notes/patches/0010. Smokes and examples/blog unchanged on a
+build from that PicoRuby.

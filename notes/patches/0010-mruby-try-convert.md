@@ -5,7 +5,9 @@ check only. The proposal to dispatch `to_str` / `to_ary` / `to_hash` (mruby/mrub
 was declined and closed; `doc/limitations.md` now records the policy. PicoRuby's mruby
 submodule (f601369b9) has the three methods, and the shim block in
 `lib/picoruby_on_rails/try_convert.rb` was removed on 2026-12-06; the file keeps
-`Array#to_ary` and the `Hash#merge` conversion below.
+the `Hash#merge` conversion below. `Array#to_ary` (identity) is a different matter
+from implicit conversion, and mruby defines it since bc4972d3e (2026-12-10, in
+PicoRuby's submodule ff763d28a); that shim was removed on 2026-12-13.
 
 mruby had no `try_convert` at all; the uri gem's `URI()` calls `String.try_convert`
 and rake's task arguments call `Hash.try_convert`. Both pass the type itself, so the
@@ -20,9 +22,8 @@ the following line read freed memory. About 150 such sites exist in `src/` and
 this: once linked, every C function in the build runs under the weaker invariant. The
 same reasoning will apply to any future proposal of implicit conversion.
 
-Consequence for the other two shims in the same file: `Array#to_ary` (identity) and
-`Hash#merge` with a `to_hash` argument stay in picoruby-on-rails. Neither will be
-accepted upstream.
+Consequence for the one shim left in the same file: `Hash#merge` with a `to_hash`
+argument stays in picoruby-on-rails. It will not be accepted upstream.
 
 The `mrb_check_funcall()` core helper written for #7886 (respond_to? / method table /
 respond_to_missing? / method_missing lookup in CRuby's order) was not taken either, as

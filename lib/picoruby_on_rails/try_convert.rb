@@ -4,15 +4,6 @@
 # mruby has since d70c78312 (2026-11-28), check the type and call nothing,
 # and neither will be changed (notes/patches/0010).
 #
-# Array#to_ary, the identity CRuby has. Libraries test for it: Action View
-# renders an object that responds to to_ary as a collection (render
-# @items). mruby itself never calls it.
-class Array
-  def to_ary
-    self
-  end unless method_defined?(:to_ary)
-end
-
 # Hash#merge, #merge! and #update with an argument that is no Hash but has
 # to_hash, which CRuby converts implicitly and mruby refuses (TypeError).
 # rack-session merges ActionDispatch's Session::Options into the cookie.
