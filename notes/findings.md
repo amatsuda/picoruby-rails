@@ -1646,3 +1646,17 @@ CRuby's Zlib API over a deflate of its own (a port of spinel's sp_zlib.c to
 mruby's API): deflate/inflate, gzip/gunzip, the Deflate and Inflate streams,
 GzipWriter/GzipReader over an IO. ActiveSupport::Gzip round trips and a cache
 entry compresses now. Smokes and examples/blog unchanged on a build with it.
+
+## 2026-12-13: the DRb shim goes
+
+"drb" leaves PREFER_FILE, and with it BUILTIN_CONSTANTS (picoruby-drb's
+DRb dropped on the first require of the gem, so the gem's file could
+define its own) and UNAVAILABLE (`require "drb/unix"` answering false,
+there being no UNIX sockets). **Upstream** rails/rails#60471:
+`active_support/testing/parallelization` required drb and drb/unix when
+it loaded, which `active_support/test_case` does, so every test process
+loaded DRb; the server and worker of the process parallelization now load
+it when that starts. Nothing under `prails test` requires drb: the Etc
+shim says one processor, and the blog is below the threshold besides.
+picoruby-drb's DRb stays defined, as the built-in has it; nothing looks
+at it. Smokes and examples/blog unchanged on that Rails.
