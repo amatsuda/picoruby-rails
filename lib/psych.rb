@@ -1,2 +1,1 @@
-# psych: picoruby-yaml's YAML, as lib/yaml.rb names it
-require "yaml"
+# psych: picoruby-yaml's YAML, which picoruby_on_rails/psych names Psych at boot.

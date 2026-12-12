@@ -1670,3 +1670,18 @@ rendering, `fields_for` and the renderer's `respond_to?(:to_ary)` checks
 see the same method as on CRuby. The `Hash#merge` conversion stays, for
 the reason in notes/patches/0010. Smokes and examples/blog unchanged on a
 build from that PicoRuby.
+
+## 2026-12-13: Psych named at boot
+
+"yaml" and "psych" leave PREFER_FILE, and lib/yaml.rb goes. What was left
+of the YAML shim since 2026-12-10 was `Psych = YAML` and two version
+constants, loaded by `require "yaml"` taking lib/yaml.rb over the
+built-in gem. picoruby-yaml's YAML is there at boot, so
+lib/picoruby_on_rails/psych.rb names it Psych then, with YAML::VERSION
+"0.0.0-por" for Active Record's YAML column coder, the one reader of the
+version. LIBYAML_VERSION had no reader in Rails or the bundled gems and
+is gone. lib/psych.rb stays as an empty file for a bare `require "psych"`
+(nothing in the gems requires it; rails console wants psych/y for `y`,
+which por never had). `require "yaml"` answers false now, as the
+built-in gem counts as loaded. PREFER_FILE is down to logger and uri.
+Smokes and examples/blog unchanged.

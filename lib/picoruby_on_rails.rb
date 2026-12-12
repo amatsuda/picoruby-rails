@@ -40,6 +40,7 @@ require "picoruby_on_rails/encoding"
 require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 require "picoruby_on_rails/try_convert"
+require "picoruby_on_rails/psych"
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
@@ -58,7 +59,7 @@ module PicoRubyOnRails
   # has no @logdev and writes each entry to STDOUT as well.
   # picoruby-uri has URI.parse but no URI::DEFAULT_PARSER, URI::RFC2396_Parser
   # or the generic URI classes Rack and Action Dispatch use.
-  PREFER_FILE = ["logger", "yaml", "psych", "uri"]
+  PREFER_FILE = ["logger", "uri"]
   PREFERRED_LOADED = {}
 end
 module Kernel
