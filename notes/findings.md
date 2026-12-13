@@ -1685,3 +1685,21 @@ is gone. lib/psych.rb stays as an empty file for a bare `require "psych"`
 which por never had). `require "yaml"` answers false now, as the
 built-in gem counts as loaded. PREFER_FILE is down to logger and uri.
 Smokes and examples/blog unchanged.
+
+## 2026-12-13: RbConfig from picoruby-rbconfig
+
+lib/rbconfig.rb (a made-up table: /usr/local paths, "cc", RUBY_PLATFORM
+as host_os) goes. **PicoRuby** picoruby/picoruby#650 adds
+picoruby-rbconfig to host-full: RbConfig.ruby is the running executable's
+real path, and RbConfig::CONFIG is filled from it and from the build:
+bindir and ruby_install_name from the executable (so thor's ruby_command,
+which the generated binstubs' shebang comes from, names the binary that
+runs), the directory keys under its prefix, host_os and the platform keys
+from mruby's compile-time platform.h ("darwin", the spelling CRuby's
+patterns match; RUBY_PLATFORM stays "arm64-Darwin" from uname), the
+version parts, EXEEXT, DLEXT and GCC. The readers under por: the logger
+gem requires rbconfig; concurrent-ruby, minitest and thor read host_os;
+Active Support reads rubylibdir and libdir as backtrace prefixes; Active
+Record reads EXEEXT; WEBrick's CGI handler reads RbConfig.ruby at load.
+No UNICODE_VERSION, as before: Active Support only stores it. Smokes and
+examples/blog unchanged on a build with the gem.
