@@ -1703,3 +1703,22 @@ Active Support reads rubylibdir and libdir as backtrace prefixes; Active
 Record reads EXEEXT; WEBrick's CGI handler reads RbConfig.ruby at load.
 No UNICODE_VERSION, as before: Active Support only stores it. Smokes and
 examples/blog unchanged on a build with the gem.
+
+## 2026-12-14: Etc from picoruby-etc
+
+lib/etc.rb (nprocessors 1, getlogin from $USER) goes. **PicoRuby**
+picoruby/picoruby#654 adds picoruby-etc to host-full: nprocessors from
+the OS (the affinity mask on Linux, sysconf elsewhere), getlogin as
+CRuby's (getlogin(3), then $USER), getpwuid/getpwnam/getgrgid/getgrnam
+answering Etc::Passwd and Etc::Group structs with CRuby's ArgumentError
+for an unknown account, and uname. The readers under por: concurrent-ruby,
+minitest and rake read nprocessors; DRb's UNIX server and WEBrick read
+getpwnam/getgrnam; pp reads getpwuid/getgrgid for a File::Stat.
+
+What stays here is one override, lib/picoruby_on_rails/etc.rb:
+Etc.nprocessors answers 1. With the real count, Rails parallelizes any
+test suite over 50 tests across that many forked workers (the host build
+answers true to Process.respond_to?(:fork)), and the workers report to the
+runner over DRb's UNIX socket server, which does not exist yet. The
+override goes when it does. Smokes and examples/blog unchanged on a build
+with the gem.

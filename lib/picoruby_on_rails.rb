@@ -41,6 +41,7 @@ require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 require "picoruby_on_rails/try_convert"
 require "picoruby_on_rails/psych"
+require "picoruby_on_rails/etc"
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
