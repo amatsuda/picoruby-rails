@@ -1569,7 +1569,8 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   sequential GET /posts in 2.9 s, 8 concurrent in 0.72 s, SIGINT stops it.
   Boot to /up in 8 s. All smokes unchanged; `prails test` 7 runs, 0
   failures.
-- Candidate for PicoRuby: mruby-io-copy-stream in host-full.rb.
+- Candidate for PicoRuby: mruby-io-copy-stream in host-full.rb. Done:
+  picoruby/picoruby#656 (2026-12-14); build_config.rb here no longer adds it.
 
 ## 2026-12-10: YAML's API from picoruby-yaml
 
