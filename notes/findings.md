@@ -1723,3 +1723,66 @@ answers true to Process.respond_to?(:fork)), and the workers report to the
 runner over DRb's UNIX socket server, which does not exist yet. The
 override goes when it does. Smokes and examples/blog unchanged on a build
 with the gem.
+
+## 2026-12-15: DRb from the drb gem, and the parallel test runner with it
+
+PicoRuby has UNIX sockets now (picoruby/picoruby#661: `UNIXSocket` and
+`UNIXServer` on the host build), so the drb gem's `drb/unix` loads and
+Active Support's process parallelization can run: the runner serves a
+DRb queue over a `drbunix:` socket, forks a worker per processor, and each
+worker takes tests from the queue and reports results back over DRb.
+
+"drb" is back in PREFER_FILE: `require "drb"` takes the gem's file over
+picoruby-drb, whose DRb speaks its own protocol over TCP and WebSocket
+and has none of the gem's classes. The built-in DRb constant is dropped
+the first time drb is required (BUILTIN_CONSTANTS), as the shim did
+before 2026-12-13, so the gem's file defines its own. And the one
+override that waited for this, `Etc.nprocessors` answering 1, goes:
+picoruby-etc's real count stands, and a suite over the threshold (50
+tests) parallelizes as on CRuby. `PARALLEL_WORKERS=2 prails test` on
+examples/blog runs its 7 tests in two forked workers.
+
+`rails test` reaches that runner in a second process: Rails' CLI
+re-executes the app's bin/rails (`exec RUBY, "bin/rails"`), which bin/por
+puts on PATH as `picoruby` so the new process has the shims too. Anything
+to be in effect for the tests must therefore come from the shims, not
+from the command line of the first process.
+
+What stood in the way, each fixed at its source, with a shim here until
+the fix reaches PicoRuby:
+
+- **PicoRuby** picoruby/picoruby#662: picoruby-marshal wrote
+  every Integer as an `'i'` record of at most four bytes, so an Integer
+  beyond 32 bits came back truncated (`1 << 40` as 0). DRb passes object
+  ids as its references (the reporter the worker reports to), which on a
+  64-bit host are such numbers; the server answered `RangeError: invalid
+  reference` and closed the connection. The fix writes CRuby's `'i'` and
+  `'l'` (Bignum) records, byte for byte. No shim: PicoRuby master needs
+  the fix (the builtin Marshal is the one in use).
+- **PicoRuby** picoruby/picoruby#663: `ENV["X"] = nil` raised
+  TypeError; CRuby removes the variable. Active Record's per-worker
+  database setup restores `ENV["VERBOSE"]` that way. No shim either.
+- **mruby** mruby/mruby#8045: `Kernel#raise` took two arguments;
+  CRuby's third is the backtrace, and the drb gem re-raises every
+  connection failure as `raise(DRbConnError, $!.message, $!.backtrace)`.
+  Shim: lib/picoruby_on_rails/kernel.rb, which costs a frame in every
+  backtrace ("in raise") while it is in.
+- **mruby** mruby/mruby#8046: `Symbol#id2name`, which the drb
+  gem writes method names with. Shim: lib/picoruby_on_rails/symbol.rb.
+- **mruby** mruby/mruby#8047: `Process.setproctitle`,
+  which each worker names itself with; mruby-process gets it through its
+  HAL, and the POSIX port writes the title over the argv strings as
+  CRuby does (matz's follow-up be10bc226), so `ps` shows it on Linux and
+  macOS. Shim: lib/picoruby_on_rails/process.rb keeps the title and
+  tells ps nothing.
+- **mruby** mruby/mruby#8048: fork(2) copies every task of the VM
+  into the child, so the parent's threads ran on in the worker: the
+  runner's DRb accept loop kept going there, on the same listening
+  descriptor, and the worker's `DRb.stop_service` joined that thread
+  forever. CRuby leaves only the forking thread. mruby-task-thread now
+  ends the other threads in the child (their tasks terminated at once,
+  without ensure clauses). Shim: lib/picoruby_on_rails/process.rb does
+  the same around `Process.__fork` until then.
+
+Outside the runner nothing changes: `require "drb"` was unused under por
+before, and the blog and the smokes run as they did.

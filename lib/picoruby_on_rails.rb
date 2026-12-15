@@ -41,7 +41,9 @@ require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/rubygems" unless Object.const_defined?(:Gem)
 require "picoruby_on_rails/try_convert"
 require "picoruby_on_rails/psych"
-require "picoruby_on_rails/etc"
+require "picoruby_on_rails/kernel"
+require "picoruby_on_rails/symbol"
+require "picoruby_on_rails/process"
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
@@ -60,8 +62,24 @@ module PicoRubyOnRails
   # has no @logdev and writes each entry to STDOUT as well.
   # picoruby-uri has URI.parse but no URI::DEFAULT_PARSER, URI::RFC2396_Parser
   # or the generic URI classes Rack and Action Dispatch use.
-  PREFER_FILE = ["logger", "uri"]
+  # picoruby-drb's DRb speaks its own protocol over TCP and WebSocket; the
+  # drb gem's DRb is the one Active Support's test parallelization talks
+  # over UNIX sockets (drb/unix), which the host build has.
+  PREFER_FILE = ["logger", "uri", "drb"]
   PREFERRED_LOADED = {}
+
+  # A built-in that defines a constant at boot which the library's file
+  # defines differently (classes with other superclasses): the constant
+  # goes the first time the library, or a file of it, is required, so the
+  # file defines its own.
+  BUILTIN_CONSTANTS = {}
+  BUILTIN_CONSTANTS["drb"] = :DRb if Object.const_defined?(:DRb)
+
+  def self.drop_builtin_constant(name)
+    lib = name.split("/").first
+    const = BUILTIN_CONSTANTS.delete(lib)
+    Object.__send__(:remove_const, const) if const && Object.const_defined?(const)
+  end
 end
 module Kernel
   alias __por_require_before_patches require
@@ -78,6 +96,7 @@ module Kernel
   end
 
   def __por_require_with_patches(name)
+    PicoRubyOnRails.drop_builtin_constant(name) unless PicoRubyOnRails::BUILTIN_CONSTANTS.empty?
     if PicoRubyOnRails::PREFER_FILE.include?(name)
       # a built-in gem may already count as required; the file loads once
       if PicoRubyOnRails::PREFERRED_LOADED[name]
