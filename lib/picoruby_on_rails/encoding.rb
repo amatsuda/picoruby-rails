@@ -4,8 +4,22 @@
 # mruby-encoding represents an encoding as its name String (Encoding::UTF_8
 # is "UTF-8"). Code that merely names other encodings (Active Support's
 # transliterate lists GB18030) gets the name String here.
-# the version of CRuby's unicode_normalize tables on the load path
-Encoding.const_set(:UNICODE_VERSION, "17.0.0".freeze) unless Encoding.const_defined?(:UNICODE_VERSION)
+# the version of CRuby's unicode_normalize tables on the load path, read
+# from the check at their top (`Encoding::UNICODE_VERSION == "18.0.0"`), so
+# that the tables load whichever CRuby they come from
+unless Encoding.const_defined?(:UNICODE_VERSION)
+  version = nil
+  paths = $LOAD_PATH
+  i = 0
+  while version.nil? && i < paths.size
+    tables = File.join(paths[i], "unicode_normalize", "tables.rb")
+    i += 1
+    next unless File.file?(tables)
+    m = /UNICODE_VERSION == "([0-9.]+)"/.match(File.read(tables)[0, 400])
+    version = m[1] if m
+  end
+  Encoding.const_set(:UNICODE_VERSION, (version || "17.0.0").freeze)
+end
 unless Encoding.respond_to?(:__por_names)
   def Encoding.__por_names
     {
