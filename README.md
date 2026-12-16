@@ -109,8 +109,7 @@ extension is passed over by `Bundler.require` with a warning.
 - `lib/picoruby_on_rails/*.rb` core shims (Encoding names, String#unicode_normalize,
   what picoruby-rubygems leaves to a program (`Gem.ruby`, `Gem.bin_path`, `Gem.default_dir`,
   and `Kernel#gem` taking PicoRuby's built-in libraries), Hash#merge conversion, Psych as a name for YAML, Module#ruby2_keywords,
-  a Ractor stand-in, and until the mruby fixes land: Kernel#raise with a backtrace,
-  Symbol#id2name, Process.setproctitle, fork keeping only the forking thread). Thread, Mutex, Queue, Monitor and ThreadGroup are mruby's own gems
+  a Ractor stand-in). Thread, Mutex, Queue, Monitor and ThreadGroup are mruby's own gems
   (`build_config.rb`), and Thread.each_caller_location is mruby-kernel-ext's.
 - `lib/*.rb` stand-ins for gems PicoRuby cannot load or does not need (`bundler`,
   `rails-html-sanitizer`, and stubs such as `puma`, `bootsnap`, `nokogiri`, `prism`).

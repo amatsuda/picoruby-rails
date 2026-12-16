@@ -41,9 +41,6 @@ require "picoruby_on_rails/unicode_normalize"
 require "picoruby_on_rails/rubygems"
 require "picoruby_on_rails/try_convert"
 require "picoruby_on_rails/psych"
-require "picoruby_on_rails/kernel"
-require "picoruby_on_rails/symbol"
-require "picoruby_on_rails/process"
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
