@@ -3,9 +3,10 @@
 #   bin/por active_support/core_ext/object/blank      # require it
 #   bin/por path/to/script.rb                          # run a script (any file)
 #   PICORUBY=/path/to/picoruby RAILS=/path/to/rails bin/por ...
-# The load path is Bundler's for the Gemfile in force: BUNDLE_GEMFILE, else
-# the nearest Gemfile with a Gemfile.lock beside it above the current
-# directory, else this repo's Gemfile (Rails from $RAILS, and propshaft).
+# The load path is the lock's of the Gemfile in force, as Gem.setup reads
+# it: BUNDLE_GEMFILE, else the nearest Gemfile with a Gemfile.lock beside it
+# above the current directory, else this repo's Gemfile (Rails from $RAILS,
+# and propshaft).
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 # the PicoRuby bin/build-picoruby builds (build_config.rb) when there is one
@@ -27,27 +28,39 @@ if [ -z "$GEMFILE" ]; then
   done
 fi
 GEMFILE=${GEMFILE:-$HERE/Gemfile}
-# the directories Bundler adds for it, then CRuby's own pure-Ruby stdlib
-# (erb, pathname, weakref, forwardable, ...); a file there that needs a C
-# extension fails only when required. Bundler's message when a gem is
-# missing (run bundle install) is the one to see, so a failure ends here.
-# RUBYOPT is cleared: under bundle exec it loads the bundle before `before`.
-PATHS=$(RUBYOPT= BUNDLE_GEMFILE=$GEMFILE ruby -e 'before = $LOAD_PATH.dup; require "bundler/setup"; puts(($LOAD_PATH - before).select { |d| File.directory?(d) }, RbConfig::CONFIG["rubylibdir"])') || exit $?
+# Gem.setup (picoruby-rubygems) puts the gems of its lock on the load
+# path, from CRuby's gem directories, where `bundle install` put them;
+# then CRuby's own pure-Ruby stdlib (erb, pathname, weakref, forwardable,
+# ...), where a file that needs a C extension fails only when required.
+# RUBYOPT is cleared: under bundle exec it would load the bundle.
+LOCK=$GEMFILE.lock
+if [ ! -f "$LOCK" ]; then
+  echo "bin/por: no $LOCK; run \`bundle install\` (BUNDLE_GEMFILE=$GEMFILE) on CRuby first" >&2
+  exit 1
+fi
+CRUBY=$(RUBYOPT= ruby -e 'puts Gem.path.join(":"), RbConfig::CONFIG["rubylibdir"]') || exit $?
+export GEM_PATH=$(sed -n 1p <<< "$CRUBY")
+RUBYLIBDIR=$(sed -n 2p <<< "$CRUBY")
 # WEBrick, which serves `rails server` here (lib/rackup/handler/picoruby.rb),
-# from CRuby's gems when the bundle has none: a generated app's Gemfile
+# from CRuby's gems when the lock has none: a generated app's Gemfile
 # names puma, not webrick
-if ! grep -q '/webrick-' <<< "$PATHS"; then
+WEBRICK=
+if ! grep -q '^    webrick (' "$LOCK"; then
   WEBRICK=$(RUBYOPT= ruby -e 'print Gem::Specification.find_by_name("webrick").full_require_paths.join("\n")' 2>/dev/null)
-  [ -n "$WEBRICK" ] && PATHS="$PATHS
-$WEBRICK"
 fi
 TMP=$(mktemp -t por.XXXXXX.rb)
 {
+  echo 'require "rubygems"'
+  echo 'begin'
+  echo "  Gem.setup(\"$LOCK\")"
+  echo 'rescue Gem::MissingSpecError => e'
+  echo '  $stderr.puts "bin/por: #{e.message}; run `bundle install` on CRuby"'
+  echo '  exit 1'
+  echo 'end'
   # in place, as CRuby would have it; $: names the same Array
-  echo "\$LOAD_PATH.concat ["
-  echo "  \"$HERE/lib\","
-  while IFS= read -r p; do echo "  \"$p\","; done <<< "$PATHS"
-  echo "]"
+  echo "\$LOAD_PATH.unshift \"$HERE/lib\""
+  echo "\$LOAD_PATH << \"$RUBYLIBDIR\" unless \$LOAD_PATH.include?(\"$RUBYLIBDIR\")"
+  while IFS= read -r p; do [ -n "$p" ] && echo "\$LOAD_PATH << \"$p\""; done <<< "$WEBRICK"
   echo 'require "picoruby_on_rails"'
   # a file (script.rb, an app's bin/rails) runs; anything else is required
   if [ -f "$TARGET" ]; then

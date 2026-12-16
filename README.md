@@ -79,9 +79,11 @@ lasts as long as the server.
 Environment: `PICORUBY` (binary, default `build/bin/picoruby`, else PicoRuby's `bin/picoruby`),
 `RAILS` (edge checkout), `BUNDLE_GEMFILE` (the Gemfile whose bundle is the load path; default:
 the nearest `Gemfile` above the current directory whose `Gemfile.lock` names railties, else this
-repo's, which names Rails from `RAILS` and propshaft). `bin/por` asks Bundler, on CRuby, for
-the directories of that bundle, so a gem bumped in Rails' gemspecs or a rebuilt Ruby means
-`bundle install`, with Bundler's message saying which gem is missing. The bundle is the whole
+repo's, which names Rails from `RAILS` and propshaft). `bin/por` reads that Gemfile's lock with
+PicoRuby's own `Gem.setup` (picoruby-rubygems, in PicoRuby since 326ba57d), from CRuby's gem
+directories (`GEM_PATH`, which it takes from CRuby's `Gem.path`); CRuby's Bundler is not asked.
+A gem bumped in Rails' gemspecs or a rebuilt Ruby still means `bundle install` on CRuby, and
+`bin/por` names the gem it cannot find. The bundle is the whole
 of what `rails` depends on, so gems the old hand-kept list left out are on the path now
 (Active Storage, Action Mailer, Action Text, Action Cable, mail, marcel, nokogiri, ...):
 `require "rails/all"` no longer skips their railties as missing, and a generated app's default
@@ -105,7 +107,8 @@ extension is passed over by `Bundler.require` with a warning.
 
 - `lib/picoruby_on_rails.rb` loads the shims, each only when the build lacks the feature.
 - `lib/picoruby_on_rails/*.rb` core shims (Encoding names, String#unicode_normalize,
-  RubyGems, Hash#merge conversion, Psych as a name for YAML, Module#ruby2_keywords,
+  what picoruby-rubygems leaves to a program (`Gem.ruby`, `Gem.bin_path`, `Gem.default_dir`,
+  and `Kernel#gem` taking PicoRuby's built-in libraries), Hash#merge conversion, Psych as a name for YAML, Module#ruby2_keywords,
   a Ractor stand-in, and until the mruby fixes land: Kernel#raise with a backtrace,
   Symbol#id2name, Process.setproctitle, fork keeping only the forking thread). Thread, Mutex, Queue, Monitor and ThreadGroup are mruby's own gems
   (`build_config.rb`), and Thread.each_caller_location is mruby-kernel-ext's.
