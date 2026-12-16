@@ -13,6 +13,10 @@ MRuby::Build.new do |conf|
   conf.gem gemdir: "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-stringio"
 
   # File.stat, File.lstat and File::Stat: FileUtils needs them (chmod_R,
-  # cp, rm_rf), and mruby-io leaves them out
-  conf.gem(ENV["MRUBY_FILE_STAT"] || File.expand_path("../../ksss/mruby-file-stat", __dir__))
+  # cp, rm_rf), and mruby-io leaves them out (mruby's mruby-io-stat, opt-in).
+  # It declares mruby-time for Time.at, which picoruby-time's Time answers;
+  # PicoRuby has no mruby-time, so that dependency is dropped.
+  conf.gem gemdir: "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-io-stat" do |spec|
+    spec.dependencies.delete_if { |d| d[:gem] == "mruby-time" }
+  end
 end

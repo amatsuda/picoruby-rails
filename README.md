@@ -13,7 +13,7 @@ patches for submodules that are not applied here.
 ## Building PicoRuby for it
 
 picoruby-on-rails runs on PicoRuby's full host build plus the gems Rails needs from it
-(today mruby's `mruby-stringio`, and `mruby-file-stat`, for `File.stat`, `File.lstat` and
+(today mruby's `mruby-stringio`, and mruby's `mruby-io-stat`, for `File.stat`, `File.lstat` and
 `File::Stat`). `build_config.rb`
 loads PicoRuby's `build_config/host-full.rb` and adds them, and builds into `build/` here,
 leaving the PicoRuby checkout and its `build/host` alone:
@@ -34,8 +34,7 @@ export CFLAGS=-I/path/to/openssl/include
 ```
 
 `bin/por` uses `build/bin/picoruby` when it is there, PicoRuby's own `bin/picoruby` when
-not. `PICORUBY_ROOT` names the PicoRuby checkout and `MRUBY_FILE_STAT` the mruby-file-stat
-one (default `../../ksss/mruby-file-stat` from here). mruby gems have no package registry:
+not. `PICORUBY_ROOT` names the PicoRuby checkout. mruby gems have no package registry:
 a build config names each gem by a local directory, a git repository (`github:`, `git:`),
 or an entry in the mgem-list index (`mgem:`), and the build compiles it in.
 
