@@ -1786,3 +1786,26 @@ the fix reaches PicoRuby:
 
 Outside the runner nothing changes: `require "drb"` was unused under por
 before, and the blog and the smokes run as they did.
+
+## 2026-12-17: logger and drb leave PREFER_FILE; PicoRuby's require takes the file itself
+
+PicoRuby's host build initializes picoruby-logger and picoruby-drb on
+`require` instead of at boot (picoruby/picoruby#674, Part 1 of #664:
+mruby's `spec.lazy_init`, from mruby/mruby#8066), and with
+`PICORB_REQUIRE_LOAD_PATH_FIRST` its `require` looks on `$LOAD_PATH`
+before it initializes such a gem. A bundle's logger.rb or drb.rb is
+therefore the one loaded, with no help from here: "logger" and "drb"
+leave PREFER_FILE, and BUILTIN_CONSTANTS goes with them (picoruby-drb's
+DRb is not defined at boot any more, so there is nothing to drop). The
+gems' files are what load: `Logger::VERSION` is defined and
+`Logger#level` is an Integer; `DRb::DRbServer` is defined. The smokes and
+`prails test` on examples/blog run as before.
+
+"uri" stays: picoruby-net-http depends on picoruby-uri, and mruby
+initializes a lazy gem's lazy dependencies along with it, without
+`require`, so a program's uri.rb and the built-in would be mixed; the
+PicoRuby build refuses the pair for now. The fix is on the mruby side
+(an init that leaves the dependencies to the embedder), then uri and
+net-http follow in PicoRuby, and "uri" leaves too.
+
+Needs PicoRuby at picoruby/picoruby@7c6afa89 or later.

@@ -54,29 +54,13 @@ module PicoRubyOnRails
 
   # Built-in PicoRuby gems that share a name with a CRuby library on
   # $LOAD_PATH but not its API. `require` takes the file for these instead
-  # of the built-in: picoruby-logger's Logger#level answers a Symbol, and
-  # Rails compares it with the Integer severities (level <= INFO); it also
-  # has no @logdev and writes each entry to STDOUT as well.
-  # picoruby-uri has URI.parse but no URI::DEFAULT_PARSER, URI::RFC2396_Parser
-  # or the generic URI classes Rack and Action Dispatch use.
-  # picoruby-drb's DRb speaks its own protocol over TCP and WebSocket; the
-  # drb gem's DRb is the one Active Support's test parallelization talks
-  # over UNIX sockets (drb/unix), which the host build has.
-  PREFER_FILE = ["logger", "uri", "drb"]
+  # of the built-in. picoruby-uri has URI.parse but no URI::DEFAULT_PARSER,
+  # URI::RFC2396_Parser or the generic URI classes Rack and Action Dispatch
+  # use. The host build takes the file itself for a gem it initializes on
+  # require (picoruby/picoruby#674, since 7c6afa89: logger and drb); uri
+  # waits for picoruby-net-http's dependency on it to go through require.
+  PREFER_FILE = ["uri"]
   PREFERRED_LOADED = {}
-
-  # A built-in that defines a constant at boot which the library's file
-  # defines differently (classes with other superclasses): the constant
-  # goes the first time the library, or a file of it, is required, so the
-  # file defines its own.
-  BUILTIN_CONSTANTS = {}
-  BUILTIN_CONSTANTS["drb"] = :DRb if Object.const_defined?(:DRb)
-
-  def self.drop_builtin_constant(name)
-    lib = name.split("/").first
-    const = BUILTIN_CONSTANTS.delete(lib)
-    Object.__send__(:remove_const, const) if const && Object.const_defined?(const)
-  end
 end
 module Kernel
   alias __por_require_before_patches require
@@ -93,7 +77,6 @@ module Kernel
   end
 
   def __por_require_with_patches(name)
-    PicoRubyOnRails.drop_builtin_constant(name) unless PicoRubyOnRails::BUILTIN_CONSTANTS.empty?
     if PicoRubyOnRails::PREFER_FILE.include?(name)
       # a built-in gem may already count as required; the file loads once
       if PicoRubyOnRails::PREFERRED_LOADED[name]
