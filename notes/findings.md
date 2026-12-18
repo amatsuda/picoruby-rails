@@ -1822,3 +1822,15 @@ whichever of the two a program asks for first. "uri" was the last
 entry of PREFER_FILE, so the list, PREFERRED_LOADED and the branch in
 `__por_require_with_patches` go. Needs PicoRuby dda90ef9 or later (picoruby/picoruby#675, which
 moves its mruby submodule to ff10a47ed).
+
+## 2026-12-18: PicoRuby's host build is build_config/default.rb
+
+picoruby/picoruby#678 made the full host build the default: what was
+`build_config/host-full.rb` is `build_config/default.rb` (bare `rake`,
+`rake host:prod` and `rake host:debug` build it), and the old
+default.rb is `build_config/picoruby.rb`. build_config.rb here loads
+default.rb now. With MRUBY_CONFIG given, as bin/build-picoruby does,
+PicoRuby's `rake` still builds `:all` into MRUBY_BUILD_DIR, so the build
+here stays in build/. picoruby/picoruby#677 added `rake test:gems:host`,
+which tests that build's gems without picoruby-vfs. Needs PicoRuby
+d0b70b58 or later; host-full.rb is gone there.
