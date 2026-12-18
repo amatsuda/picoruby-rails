@@ -51,16 +51,6 @@ module PicoRubyOnRails
     "rails/application/configuration" => "picoruby_on_rails/patches/erb_implementation",
     "rails/source_annotation_extractor" => "picoruby_on_rails/patches/source_annotation_extractor",
   }
-
-  # Built-in PicoRuby gems that share a name with a CRuby library on
-  # $LOAD_PATH but not its API. `require` takes the file for these instead
-  # of the built-in. picoruby-uri has URI.parse but no URI::DEFAULT_PARSER,
-  # URI::RFC2396_Parser or the generic URI classes Rack and Action Dispatch
-  # use. The host build takes the file itself for a gem it initializes on
-  # require (picoruby/picoruby#674, since 7c6afa89: logger and drb); uri
-  # waits for picoruby-net-http's dependency on it to go through require.
-  PREFER_FILE = ["uri"]
-  PREFERRED_LOADED = {}
 end
 module Kernel
   alias __por_require_before_patches require
@@ -77,18 +67,7 @@ module Kernel
   end
 
   def __por_require_with_patches(name)
-    if PicoRubyOnRails::PREFER_FILE.include?(name)
-      # a built-in gem may already count as required; the file loads once
-      if PicoRubyOnRails::PREFERRED_LOADED[name]
-        r = false
-      else
-        PicoRubyOnRails::PREFERRED_LOADED[name] = true
-        $LOADED_FEATURES << name unless $LOADED_FEATURES.include?(name)
-        r = respond_to?(:__require_file, true) ? __require_file(name) : require_file(name)
-      end
-    else
-      r = __por_require_before_patches(name)
-    end
+    r = __por_require_before_patches(name)
     # A patch applies once, after the library is in, whether this require
     # loaded it or a built-in gem had it from the start (socket).
     # require_relative hands require an absolute path, so match by suffix.

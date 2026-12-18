@@ -1809,3 +1809,16 @@ PicoRuby build refuses the pair for now. The fix is on the mruby side
 net-http follow in PicoRuby, and "uri" leaves too.
 
 Needs PicoRuby at picoruby/picoruby@7c6afa89 or later.
+
+## 2026-12-18: uri leaves PREFER_FILE, and PREFER_FILE goes
+
+mruby ff10a47ed (mruby/mruby#8068) makes `mrb_gem_init_by_name()`
+initialize the named gem alone, and PicoRuby's host build marks
+picoruby-uri and picoruby-net-http lazy too (picoruby-require's guard
+against a lazy gem depending on a lazy gem goes with it): net-http's
+mrblib requires `uri`, so the dependency goes through PicoRuby's
+`require`, load path first, and the bundle's uri.rb is the one loaded
+whichever of the two a program asks for first. "uri" was the last
+entry of PREFER_FILE, so the list, PREFERRED_LOADED and the branch in
+`__por_require_with_patches` go. Needs PicoRuby dda90ef9 or later (picoruby/picoruby#675, which
+moves its mruby submodule to ff10a47ed).
