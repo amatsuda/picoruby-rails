@@ -3,8 +3,11 @@
 # An app that bundles this gem has lib/ on its load path on CRuby too, so
 # each stand-in starts with
 #
-#   require "picoruby_on_rails/pass_through" unless RUBY_ENGINE == "mruby"
-#   return PicoRubyOnRails.pass_through(__FILE__) unless RUBY_ENGINE == "mruby"
+#   unless RUBY_ENGINE == "mruby"
+#     require "picoruby_on_rails/pass_through"
+#     PicoRubyOnRails.pass_through(__FILE__)
+#     return
+#   end
 #
 # and on CRuby the real file loads in its place: the next one of the same
 # relative name on $LOAD_PATH after this gem's lib/. `load`, so the real

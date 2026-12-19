@@ -7,11 +7,11 @@
 require "rubygems"
 
 module Gem
-  # The Ruby for a program this one starts: bin/picoruby, which is bin/por,
-  # PicoRuby with these shims and the load path of the bundle. Rails'
-  # generators run the app's bin/rails with it, and Bundler (bundle_helper).
+  # The Ruby for a program this one starts: libexec/picoruby, PicoRuby with
+  # these shims and the load path of the bundle. Rails runs the app's
+  # bin/rails with it (app_loader, generators), and Bundler (bundle_helper).
   def self.ruby
-    @por_ruby ||= File.expand_path("../../bin/picoruby", __dir__)
+    @por_ruby ||= File.expand_path("../../libexec/picoruby", __dir__)
   end
 
   # The executable of a gem, to run with Gem.ruby. Bundler's is exe/bundle
@@ -23,6 +23,11 @@ module Gem
     name = name.to_s
     exec_name = (exec_name || name).to_s
     return File.expand_path("exe/bundle", __dir__) if name == "bundler" && exec_name == "bundle"
+    # the lock's Rails, which Gem.setup activated: a path or git Rails is one
+    # CRuby's RubyGems below cannot see without Bundler
+    if name == "railties" && exec_name == "rails" && (spec = Gem.loaded_specs["railties"])
+      return File.join(spec.gem_dir, "exe/rails")
+    end
     unless name.match?(/\A[A-Za-z0-9_.\-]+\z/) && exec_name.match?(/\A[A-Za-z0-9_.\-]+\z/)
       raise ArgumentError, "gem and executable names are words: #{name.inspect}, #{exec_name.inspect}"
     end

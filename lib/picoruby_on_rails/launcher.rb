@@ -1,0 +1,137 @@
+# CRuby only: what exe/prails, libexec/picoruby and bin/por do before PicoRuby
+# runs. The app's bundle is set up with Bundler (its Gemfile rule: BUNDLE_GEMFILE,
+# else the nearest Gemfile above the current directory), a PicoRuby is found,
+# a bootstrap file is written, and PicoRuby is exec'd on it. The bootstrap
+# checks the PicoRuby (picoruby_on_rails/check), puts the lock's gems on the
+# load path with picoruby-rubygems' Gem.setup, this gem's lib/ first, CRuby's
+# pure-Ruby stdlib last, loads the shims, then the target.
+require "rbconfig"
+require "tmpdir"
+
+module PicoRubyOnRails
+  module Launcher
+    class Error < StandardError; end
+
+    GEM_ROOT = File.expand_path("../..", __dir__)
+    LIB = File.join(GEM_ROOT, "lib")
+    LIBEXEC = File.join(GEM_ROOT, "libexec")
+
+    INSTALL_HELP = <<~MSG
+      prails: no picoruby on PATH (set PICORUBY=/path/to/picoruby to name one).
+      Rails needs PicoRuby's host build from master after 2026-12-19, or the next release:
+        brew install --HEAD picoruby
+      or, from a checkout of picoruby/picoruby: MRUBY_CONFIG=build_config/default.rb rake
+    MSG
+
+    module_function
+
+    # Runs the block; an Error is printed as `prails: ...` and exits 1.
+    def main(_argv)
+      yield
+    rescue Error => e
+      warn "prails: #{e.message}"
+      exit 1
+    end
+
+    # $PICORUBY, else the checkout's own build (bin/build-picoruby), else the
+    # first `picoruby` on PATH. This gem's libexec/ is on the PATH of every
+    # process prails starts, so it is skipped: its picoruby is this launcher.
+    def find_picoruby(env = ENV)
+      named = env["PICORUBY"]
+      if named && !named.empty?
+        raise Error, "PICORUBY=#{named} is not an executable file" unless File.file?(named) && File.executable?(named)
+        return named
+      end
+      checkout = checkout_picoruby
+      return checkout if checkout
+      (env["PATH"] || "").split(File::PATH_SEPARATOR).each do |dir|
+        next if dir.empty? || File.expand_path(dir) == LIBEXEC
+        candidate = File.join(dir, "picoruby")
+        return candidate if File.file?(candidate) && File.executable?(candidate)
+      end
+      nil
+    end
+
+    # build/bin/picoruby when this is the checkout, not an installed gem.
+    # POR_NO_CHECKOUT_PICORUBY hides it, for the tests of the PATH search.
+    def checkout_picoruby
+      return nil if ENV["POR_NO_CHECKOUT_PICORUBY"]
+      path = File.join(GEM_ROOT, "build/bin/picoruby")
+      File.executable?(path) ? path : nil
+    end
+
+    # The app's Gemfile and lock, with the bundle set up in this process.
+    def setup_bundle
+      require "bundler"
+      begin
+        gemfile = Bundler.default_gemfile.to_s
+      rescue Bundler::GemfileNotFound
+        raise Error, "no Gemfile found: prails runs inside a Rails app whose Gemfile has picoruby-on-rails"
+      end
+      lock = Bundler.default_lockfile.to_s
+      raise Error, "no #{lock}; run `bundle install` on CRuby first" unless File.file?(lock)
+      require "bundler/setup"
+      unless Gem.loaded_specs.key?("picoruby-on-rails")
+        raise Error, "picoruby-on-rails is not in #{gemfile}; add gem \"picoruby-on-rails\" and run `bundle install`"
+      end
+      [gemfile, lock]
+    end
+
+    # The Ruby PicoRuby runs: a file (`load`) or a `require` target.
+    def bootstrap(lock:, picoruby:, target:, require_target: false)
+      lib = LIB.inspect
+      src = +""
+      src << "$LOAD_PATH.unshift #{lib}\n"
+      src << "require \"picoruby_on_rails/check\"\n"
+      src << "PicoRubyOnRails::Check.stop_unless_adequate(#{picoruby.inspect})\n"
+      src << "require \"rubygems\"\n"
+      src << "begin\n"
+      src << "  Gem.setup(#{lock.inspect})\n"
+      src << "rescue Gem::MissingSpecError => e\n"
+      src << "  $stderr.puts \"prails: \#{e.message}; run `bundle install` on CRuby\"\n"
+      src << "  exit 1\n"
+      src << "end\n"
+      # Gem.setup prepends the bundle's paths; this gem's stand-ins come first
+      src << "$LOAD_PATH.unshift #{lib}\n"
+      rubylibdir = RbConfig::CONFIG["rubylibdir"].inspect
+      src << "$LOAD_PATH << #{rubylibdir} unless $LOAD_PATH.include?(#{rubylibdir})\n"
+      src << "require \"picoruby_on_rails\"\n"
+      if require_target
+        src << "PicoRubyOnRails.try { require #{target.inspect} }\n"
+      else
+        src << "$0 = #{target.inspect}\n"
+        src << "load #{target.inspect}\n"
+      end
+      src
+    end
+
+    # The environment PicoRuby runs with. PATH: this gem's libexec/ first, so
+    # `picoruby` (a binstub's shebang, Gem.ruby's basename) is the launcher
+    # again; CRuby's bindir next, so `ruby` and `bundle` are the CRuby that
+    # ran prails.
+    def child_env(picoruby, gemfile, env = ENV)
+      {
+        "PICORUBY" => picoruby,
+        "GEM_PATH" => Gem.path.join(File::PATH_SEPARATOR),
+        "BUNDLE_GEMFILE" => gemfile,
+        "PICORUBY_HEAP_SIZE" => env["PICORUBY_HEAP_SIZE"] || "1048576",
+        "PATH" => [LIBEXEC, RbConfig::CONFIG["bindir"], env["PATH"]].join(File::PATH_SEPARATOR),
+      }
+    end
+
+    def run(target, args, require_target: false)
+      gemfile, lock = setup_bundle
+      picoruby = find_picoruby
+      unless picoruby
+        $stderr.print INSTALL_HELP
+        exit 1
+      end
+      # under Dir.tmpdir and left to the OS: exec ends this process before
+      # anything here could remove it
+      path = File.join(Dir.tmpdir, "por-#{Process.pid}-#{rand(1 << 32)}.rb")
+      File.write(path, bootstrap(lock: lock, picoruby: picoruby, target: File.file?(target) ? File.expand_path(target) : target, require_target: require_target))
+      env = child_env(picoruby, gemfile)
+      Bundler.with_original_env { exec(env, picoruby, path, *args) }
+    end
+  end
+end

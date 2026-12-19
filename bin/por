@@ -1,77 +1,16 @@
-#!/bin/bash
-# Run a Ruby file or a `require` target under PicoRuby with the Rails shims loaded.
+#!/usr/bin/env ruby
+# Run a Ruby file or a `require` target under PicoRuby with the Rails shims
+# loaded, from this checkout (lib/picoruby_on_rails/launcher.rb does the work;
+# an app uses `prails`).
 #   bin/por active_support/core_ext/object/blank      # require it
 #   bin/por path/to/script.rb                          # run a script (any file)
-#   PICORUBY=/path/to/picoruby RAILS=/path/to/rails bin/por ...
-# The load path is the lock's of the Gemfile in force, as Gem.setup reads
-# it: BUNDLE_GEMFILE, else the nearest Gemfile with a Gemfile.lock beside it
-# above the current directory, else this repo's Gemfile (Rails from $RAILS,
-# and propshaft).
-set -u
-HERE=$(cd "$(dirname "$0")/.." && pwd)
-# the PicoRuby bin/build-picoruby builds (build_config.rb) when there is one
-if [ -z "${PICORUBY:-}" ] && [ -x "$HERE/build/bin/picoruby" ]; then PICORUBY=$HERE/build/bin/picoruby; fi
-PICORUBY=${PICORUBY:-/Users/a_matsuda/src/github.com/picoruby/picoruby/bin/picoruby}
-export RAILS=${RAILS:-/Users/a_matsuda/src/github.com/rails/rails}
-TARGET=${1:?target}; shift || true
-# the Gemfile whose bundle is the load path (Bundler's own rule, plus the
-# lock: an app written with --skip-bundle has a Gemfile Bundler cannot
-# resolve, and a bundle without railties, some other project's above the
-# app, has nothing to run Rails with)
-GEMFILE=${BUNDLE_GEMFILE:-}
-if [ -z "$GEMFILE" ]; then
-  d=$PWD
-  while :; do
-    if [ -f "$d/Gemfile" ] && grep -q '^ *railties (' "$d/Gemfile.lock" 2>/dev/null; then GEMFILE=$d/Gemfile; break; fi
-    [ "$d" = / ] && break
-    d=$(dirname "$d")
-  done
-fi
-GEMFILE=${GEMFILE:-$HERE/Gemfile}
-# Gem.setup (picoruby-rubygems) puts the gems of its lock on the load
-# path, from CRuby's gem directories, where `bundle install` put them;
-# then CRuby's own pure-Ruby stdlib (erb, pathname, weakref, forwardable,
-# ...), where a file that needs a C extension fails only when required.
-# RUBYOPT is cleared: under bundle exec it would load the bundle.
-LOCK=$GEMFILE.lock
-if [ ! -f "$LOCK" ]; then
-  echo "bin/por: no $LOCK; run \`bundle install\` (BUNDLE_GEMFILE=$GEMFILE) on CRuby first" >&2
-  exit 1
-fi
-CRUBY=$(RUBYOPT= ruby -e 'puts Gem.path.join(":"), RbConfig::CONFIG["rubylibdir"]') || exit $?
-export GEM_PATH=$(sed -n 1p <<< "$CRUBY")
-RUBYLIBDIR=$(sed -n 2p <<< "$CRUBY")
-# WEBrick, which serves `rails server` here (lib/rackup/handler/picoruby.rb),
-# from CRuby's gems when the lock has none: a generated app's Gemfile
-# names puma, not webrick
-WEBRICK=
-if ! grep -q '^    webrick (' "$LOCK"; then
-  WEBRICK=$(RUBYOPT= ruby -e 'print Gem::Specification.find_by_name("webrick").full_require_paths.join("\n")' 2>/dev/null)
-fi
-TMP=$(mktemp -t por.XXXXXX.rb)
-{
-  echo 'require "rubygems"'
-  echo 'begin'
-  echo "  Gem.setup(\"$LOCK\")"
-  echo 'rescue Gem::MissingSpecError => e'
-  echo '  $stderr.puts "bin/por: #{e.message}; run `bundle install` on CRuby"'
-  echo '  exit 1'
-  echo 'end'
-  # in place, as CRuby would have it; $: names the same Array
-  echo "\$LOAD_PATH.unshift \"$HERE/lib\""
-  echo "\$LOAD_PATH << \"$RUBYLIBDIR\" unless \$LOAD_PATH.include?(\"$RUBYLIBDIR\")"
-  while IFS= read -r p; do [ -n "$p" ] && echo "\$LOAD_PATH << \"$p\""; done <<< "$WEBRICK"
-  echo 'require "picoruby_on_rails"'
-  # a file (script.rb, an app's bin/rails) runs; anything else is required
-  if [ -f "$TARGET" ]; then
-    echo "\$0 = \"$TARGET\""
-    echo "load \"$(cd "$(dirname "$TARGET")" && pwd)/$(basename "$TARGET")\""
-  else
-    echo "PicoRubyOnRails.try { require \"$TARGET\" }"
-  fi
-} > "$TMP"
-# Rails needs far more than the 6.25 MB heap the host tool builds in.
-export PICORUBY_HEAP_SIZE=${PICORUBY_HEAP_SIZE:-1048576}
-# what this program starts finds bin/picoruby as `picoruby`
-export PATH="$HERE/bin:$PATH"
-exec "$PICORUBY" "$TMP" "$@"
+#   PICORUBY=/path/to/picoruby bin/por ...
+# The load path is the lock's of the Gemfile Bundler finds (BUNDLE_GEMFILE,
+# else the nearest Gemfile above the current directory: an app's, or this
+# repo's, which names Rails from $RAILS), as Gem.setup reads it.
+require_relative "../lib/picoruby_on_rails/launcher"
+
+PicoRubyOnRails::Launcher.main(ARGV) do
+  target = ARGV.shift or raise PicoRubyOnRails::Launcher::Error, "usage: bin/por TARGET [args]"
+  PicoRubyOnRails::Launcher.run(target, ARGV, require_target: !File.file?(target))
+end

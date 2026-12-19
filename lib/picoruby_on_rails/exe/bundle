@@ -8,12 +8,12 @@
 # Gemfile naming Rails is installed, and from there on the generator, and
 # the `bin/rails` installers it runs, go on under PicoRuby.
 #
-# Anything else is for CRuby's Bundler: PicoRuby has no RubyGems, bin/por
+# Anything else is for CRuby's Bundler: PicoRuby has no RubyGems, prails
 # takes its load path from the bundle CRuby installs, and a program such
 # as kamal runs where its gems are. `bundle` is the one on PATH.
 args = ARGV
 if args[0] == "exec" && args[1] == "rails"
-  rails = File.join(ENV.fetch("RAILS"), "railties/exe/rails")
+  rails = Gem.bin_path("railties", "rails")
   exec Gem.ruby, rails, *args[2..]
 else
   exec "bundle", *args

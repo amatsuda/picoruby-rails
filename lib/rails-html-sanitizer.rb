@@ -5,8 +5,11 @@
 # stays, comments and declarations go, and a stray < > or & is escaped.
 # It does not balance tags. Conservative, and not a hardened sanitizer:
 # for trying Rails on PicoRuby, not for untrusted input in production.
-require "picoruby_on_rails/pass_through" unless RUBY_ENGINE == "mruby"
-return PicoRubyOnRails.pass_through(__FILE__) unless RUBY_ENGINE == "mruby"
+unless RUBY_ENGINE == "mruby"
+  require "picoruby_on_rails/pass_through"
+  PicoRubyOnRails.pass_through(__FILE__)
+  return
+end
 module Rails
   module HTML
     class Sanitizer
