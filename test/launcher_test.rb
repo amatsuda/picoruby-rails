@@ -45,6 +45,22 @@ class LauncherTest < Minitest::Test
     end
   end
 
+  # bin/picoruby and libexec/picoruby of this checkout are the launcher
+  # itself: a PATH with bin/ on it, or PICORUBY naming them, must not loop
+  def test_find_picoruby_skips_the_gems_own_bin
+    Dir.mktmpdir do |dir|
+      file = File.join(dir, "picoruby")
+      File.write(file, "#!/bin/sh\n")
+      File.chmod(0o755, file)
+      with_checkout_picoruby(nil) do
+        assert_equal file, Launcher.find_picoruby({ "PATH" => "#{Launcher::GEM_ROOT}/bin:#{dir}" })
+      end
+      own = File.join(Launcher::GEM_ROOT, "bin/picoruby")
+      e = assert_raises(Launcher::Error) { Launcher.find_picoruby({ "PICORUBY" => own, "PATH" => "" }) }
+      assert_equal "PICORUBY=#{own} is this launcher, not PicoRuby", e.message
+    end
+  end
+
   def test_find_picoruby_nil_when_none
     Dir.mktmpdir do |dir|
       with_checkout_picoruby(nil) do
@@ -84,10 +100,32 @@ class LauncherTest < Minitest::Test
 
   # setup_bundle in a child CRuby, from a directory of its own, without the
   # test's own bundle in the environment
-  def setup_bundle_in(dir)
-    code = 'require "picoruby_on_rails/launcher"; PicoRubyOnRails::Launcher.main([]) { PicoRubyOnRails::Launcher.setup_bundle; puts "ok" }'
+  def setup_bundle_in(dir, before: "")
+    code = "#{before}; require \"picoruby_on_rails/launcher\"; PicoRubyOnRails::Launcher.main([]) { PicoRubyOnRails::Launcher.setup_bundle; puts \"ok\" }"
     Bundler.with_unbundled_env do
       Open3.capture3("ruby", "-I", File.join(POR_ROOT, "lib"), "-e", code, chdir: dir)
+    end
+  end
+
+  def lock_rake_only(dir)
+    File.write(File.join(dir, "Gemfile"), "source \"https://rubygems.org\"\ngem \"rake\"\n")
+    Bundler.with_unbundled_env do
+      _o, e, s = Open3.capture3("bundle", "lock", "--local", chdir: dir)
+      assert s.success?, e
+    end
+  end
+
+  # RubyGems' wrapper for an installed `prails` activates the gem before
+  # Bundler runs, and bundler/setup leaves activated specs in
+  # Gem.loaded_specs: membership is the lock's to say
+  def test_setup_bundle_rejects_a_pre_activated_gem_the_lock_lacks
+    Dir.mktmpdir do |dir|
+      lock_rake_only(dir)
+      gemspec = File.join(POR_ROOT, "picoruby-on-rails.gemspec")
+      before = "Gem.loaded_specs[\"picoruby-on-rails\"] = Gem::Specification.load(#{gemspec.inspect})"
+      _out, err, status = setup_bundle_in(dir, before: before)
+      assert_equal 1, status.exitstatus
+      assert_includes err, "picoruby-on-rails is not in"
     end
   end
 
@@ -110,11 +148,7 @@ class LauncherTest < Minitest::Test
 
   def test_setup_bundle_without_the_gem
     Dir.mktmpdir do |dir|
-      File.write(File.join(dir, "Gemfile"), "source \"https://rubygems.org\"\ngem \"rake\"\n")
-      Bundler.with_unbundled_env do
-        _o, e, s = Open3.capture3("bundle", "lock", "--local", chdir: dir)
-        assert s.success?, e
-      end
+      lock_rake_only(dir)
       _out, err, status = setup_bundle_in(dir)
       assert_equal 1, status.exitstatus
       assert_includes err, "picoruby-on-rails is not in"

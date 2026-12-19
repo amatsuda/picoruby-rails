@@ -10,9 +10,10 @@
 #   end
 #
 # and on CRuby the real file loads in its place: the next one of the same
-# relative name on $LOAD_PATH after this gem's lib/. `load`, so the real
-# file's __FILE__, __dir__ and require_relative are its own; `require` of
-# the feature is already satisfied by the stand-in's entry.
+# relative name on $LOAD_PATH after this gem's lib/, by `require` of its
+# absolute path: __FILE__, __dir__ and require_relative are the real file's
+# own, and a later require_relative back to it (puma's rack/handler/puma.rb,
+# bundler/setup.rb) finds it loaded instead of running it again.
 module PicoRubyOnRails
   LIB_DIR = File.expand_path("..", __dir__)
 
@@ -21,7 +22,7 @@ module PicoRubyOnRails
     $LOAD_PATH.each do |dir|
       next if File.expand_path(dir) == LIB_DIR
       candidate = File.join(dir, relative)
-      return load(candidate) if File.file?(candidate)
+      return require(candidate) if File.file?(candidate)
     end
     feature = relative.delete_suffix(".rb")
     raise LoadError, "cannot load such file -- #{feature} (picoruby-on-rails has only its PicoRuby stand-in)"

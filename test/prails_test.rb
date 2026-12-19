@@ -32,6 +32,37 @@ class PrailsTest < Minitest::Test
     end
   end
 
+  def fake_picoruby(dir, probe_script)
+    fake = File.join(dir, "picoruby")
+    File.write(fake, "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'picoruby 9.9.9 (fake)'; exit 0; fi\n#{probe_script}\n")
+    File.chmod(0o755, fake)
+    fake
+  end
+
+  # a binary that answers --version but is not PicoRuby (a shell, CRuby)
+  # prints anything but the report: not a pass
+  def test_doctor_with_a_binary_that_answers_version_but_runs_no_probe
+    Dir.mktmpdir do |dir|
+      fake = fake_picoruby(dir, "echo \"$@\"")
+      out, _err, status = prails("doctor", env: { "PICORUBY" => fake })
+      assert_equal 1, status.exitstatus
+      assert_includes out, "did not run the probe"
+    end
+  end
+
+  def test_doctor_exits_1_on_a_missing_feature
+    require "picoruby_on_rails/check"
+    n = PicoRubyOnRails::Check::FEATURES.size
+    Dir.mktmpdir do |dir|
+      lines = (["echo 'Zlib                                      missing'"] + ["echo 'Set                                       ok'"] * (n - 1)).join("\n")
+      fake = fake_picoruby(dir, lines)
+      out, _err, status = prails("doctor", env: { "PICORUBY" => fake })
+      assert_equal 1, status.exitstatus
+      refute_includes out, "did not run the probe"
+      assert_includes out, "Zlib                                      missing\n"
+    end
+  end
+
   def test_doctor_without_picoruby
     Dir.mktmpdir do |dir|
       # PATH keeps CRuby's bindir so `ruby` and `bundle` still resolve

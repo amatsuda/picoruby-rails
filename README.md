@@ -32,7 +32,10 @@ bin/prails g scaffold Post title:string body:text
 ```
 
 `prails` is the `rails` command of the app's bundle, run on PicoRuby: inside the app (or any
-directory under it) Rails runs the app's own `bin/rails`, as on CRuby. The gem is inert on
+directory under it) Rails runs the app's own `bin/rails`, as on CRuby. Run it through `bundle
+exec` or the binstub, never bare: RubyGems' own wrapper for an installed `prails` would activate
+the gem and its railties dependency before Bundler, and an edge Rails from git or a path is no
+installed gem. The gem is inert on
 CRuby: `bin/rails server` there runs the real puma, nokogiri, psych and bootsnap as before, and
 `require "picoruby_on_rails"` does nothing.
 

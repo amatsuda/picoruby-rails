@@ -7,6 +7,7 @@
 # pure-Ruby stdlib last, loads the shims, then the target.
 require "rbconfig"
 require "tmpdir"
+require_relative "check"
 
 module PicoRubyOnRails
   module Launcher
@@ -40,16 +41,24 @@ module PicoRubyOnRails
       named = env["PICORUBY"]
       if named && !named.empty?
         raise Error, "PICORUBY=#{named} is not an executable file" unless File.file?(named) && File.executable?(named)
+        raise Error, "PICORUBY=#{named} is this launcher, not PicoRuby" if launcher?(named)
         return named
       end
       checkout = checkout_picoruby
       return checkout if checkout
       (env["PATH"] || "").split(File::PATH_SEPARATOR).each do |dir|
-        next if dir.empty? || File.expand_path(dir) == LIBEXEC
+        next if dir.empty?
         candidate = File.join(dir, "picoruby")
+        next if launcher?(candidate)
         return candidate if File.file?(candidate) && File.executable?(candidate)
       end
       nil
+    end
+
+    # libexec/picoruby, or the checkout's bin/picoruby: this launcher again,
+    # which would exec itself forever
+    def launcher?(path)
+      File.expand_path(path).start_with?("#{LIBEXEC}/", "#{File.join(GEM_ROOT, "bin")}/")
     end
 
     # build/bin/picoruby when this is the checkout, not an installed gem.
@@ -70,10 +79,12 @@ module PicoRubyOnRails
       end
       lock = Bundler.default_lockfile.to_s
       raise Error, "no #{lock}; run `bundle install` on CRuby first" unless File.file?(lock)
-      require "bundler/setup"
-      unless Gem.loaded_specs.key?("picoruby-on-rails")
+      # the lock's word, not Gem.loaded_specs: RubyGems' wrapper for an
+      # installed prails activates this gem before Bundler runs
+      unless Bundler.locked_gems.specs.any? { |s| s.name == "picoruby-on-rails" }
         raise Error, "picoruby-on-rails is not in #{gemfile}; add gem \"picoruby-on-rails\" and run `bundle install`"
       end
+      require "bundler/setup"
       [gemfile, lock]
     end
 
@@ -143,9 +154,17 @@ module PicoRubyOnRails
       out.puts "Gemfile:   #{gemfile} (railties #{railties ? railties.version : "not in the lock"})"
       return 1 unless status
       probe = "$LOAD_PATH.unshift #{LIB.inspect}; require \"picoruby_on_rails/check\"; PicoRubyOnRails::Check.print_report"
-      report = IO.popen([child_env(picoruby, gemfile, env), picoruby, "-e", probe], &:read)
+      report = IO.popen([child_env(picoruby, gemfile, env), picoruby, "-e", probe], &:read).to_s
+      lines = report.lines
+      # the report, and nothing else: a binary that answers --version but is
+      # not PicoRuby (a shell, CRuby) prints something else or nothing
+      unless $?.success? && lines.size == Check::FEATURES.size && lines.all? { |l| l.end_with?("ok\n", "missing\n") }
+        out.print report
+        out.puts "           did not run the probe (exit #{$?.exitstatus})"
+        return 1
+      end
       out.print report
-      report.lines.any? { |l| l.end_with?("missing\n") } ? 1 : 0
+      lines.any? { |l| l.end_with?("missing\n") } ? 1 : 0
     end
 
     # `picoruby --version`'s first line, and whether it answered

@@ -40,6 +40,17 @@ class PassThroughTest < Minitest::Test
     assert_equal "nil", out
   end
 
+  # puma's rack/handler/puma.rb does `require_relative "../../puma"`: the
+  # real puma.rb must count as required, or it runs twice (CRuby's
+  # `rails server` path) and redefines its constants
+  def test_the_real_file_runs_once_on_cruby
+    out, err, status = Open3.capture3("ruby", "-w", "-I", File.join(POR_ROOT, "lib"), "-e",
+      'require "puma"; require "rack/handler/puma"; print $LOADED_FEATURES.count { |f| f.end_with?("/lib/puma.rb") }')
+    assert status.success?, err
+    refute_match(/already initialized constant/, err)
+    assert_equal "2", out   # the stand-in's entry and the real one
+  end
+
   def test_pass_through_without_a_real_file_raises
     require "picoruby_on_rails/pass_through"
     e = assert_raises(LoadError) do
