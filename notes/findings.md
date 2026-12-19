@@ -1834,3 +1834,12 @@ PicoRuby's `rake` still builds `:all` into MRUBY_BUILD_DIR, so the build
 here stays in build/. picoruby/picoruby#677 added `rake test:gems:host`,
 which tests that build's gems without picoruby-vfs. Needs PicoRuby
 d0b70b58 or later; host-full.rb is gone there.
+
+## 2026-12-19: mruby-stringio and mruby-io-stat come with default.rb
+
+picoruby/picoruby#679 (3f9601ef) added `mruby-stringio` and
+`mruby-io-stat` (with its mruby-time dependency dropped, as here) to
+`build_config/default.rb`. build_config.rb here loaded default.rb and
+added the two itself; now it only loads default.rb. Needs PicoRuby
+3f9601ef or later; against an older checkout StringIO and File.stat
+are missing from the build.

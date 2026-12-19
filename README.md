@@ -12,10 +12,9 @@ patches for submodules that are not applied here.
 
 ## Building PicoRuby for it
 
-picoruby-on-rails runs on PicoRuby's full host build plus the gems Rails needs from it
-(today mruby's `mruby-stringio`, and mruby's `mruby-io-stat`, for `File.stat`, `File.lstat` and
-`File::Stat`). `build_config.rb`
-loads PicoRuby's `build_config/default.rb` and adds them, and builds into `build/` here,
+picoruby-on-rails runs on PicoRuby's full host build, which has every gem Rails needs from
+it (`mruby-stringio` and `mruby-io-stat` included, since picoruby/picoruby#679). `build_config.rb`
+loads PicoRuby's `build_config/default.rb` and builds it into `build/` here,
 leaving the PicoRuby checkout and its `build/host` alone:
 
 ```console
