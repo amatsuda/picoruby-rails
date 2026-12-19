@@ -4,7 +4,7 @@
 # master has reported 4.0.6 since 2026-09-29, the day 4.0.5 shipped, and
 # what is needed here (mruby-stringio, mruby-io-stat in the host build)
 # landed on 2026-12-19. Runs on any PicoRuby, and on CRuby for the tests.
-module PicoRubyOnRails
+module PicoRubyRails
   module Check
     # [label, probe]: a String is required (PicoRuby's built-in gems load
     # on require, a missing one raises LoadError); a Symbol names a method

@@ -1,12 +1,12 @@
 require_relative "test_helper"
-require "picoruby_on_rails/check"
+require "picoruby_rails/check"
 require "open3"
 require "stringio"
 
 # check.rb runs on PicoRuby before anything else; here on CRuby with probe
 # lists of its own, since CRuby has StringIO and friends too.
 class CheckTest < Minitest::Test
-  Check = PicoRubyOnRails::Check
+  Check = PicoRubyRails::Check
 
   def test_missing_is_empty_for_features_cruby_has
     assert_equal [], Check.missing([["StringIO", "stringio"], ["File::Stat", :file_stat], ["Set", "set"]])
@@ -32,7 +32,7 @@ class CheckTest < Minitest::Test
   end
 
   def test_stop_unless_adequate_message
-    code = 'require "picoruby_on_rails/check"; PicoRubyOnRails::Check.stop_unless_adequate("/x/picoruby", [["Nothing", "no_such_por_feature"], ["Nor this", "no_such_por_feature_2"]])'
+    code = 'require "picoruby_rails/check"; PicoRubyRails::Check.stop_unless_adequate("/x/picoruby", [["Nothing", "no_such_por_feature"], ["Nor this", "no_such_por_feature_2"]])'
     _out, err, status = Open3.capture3("ruby", "-I", File.join(POR_ROOT, "lib"), "-e", code)
     assert_equal 1, status.exitstatus
     expected = <<~MSG

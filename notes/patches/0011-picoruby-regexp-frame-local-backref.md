@@ -1,7 +1,7 @@
 # picoruby-regexp: `$~` is one global, not one per method scope
 
 Status: fixed in picoruby/picoruby#598, merged 2026-11-29 (377b53f8). The shim
-`lib/picoruby_on_rails/patches/tags_base.rb` loaded only where a match made in a
+`lib/picoruby_rails/patches/tags_base.rb` loaded only where a match made in a
 callee was still visible to the caller, and is removed.
 
 `ActionView::Helpers::Tags::Base#initialize` runs `@object_name.sub!(/\[\]$/, "")`

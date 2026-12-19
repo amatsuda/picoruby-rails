@@ -7,8 +7,8 @@
 # is no Puma::Server, Puma::Launcher or Puma::Configuration: config/puma.rb
 # is read by puma alone and is not read here.
 unless RUBY_ENGINE == "mruby"
-  require "picoruby_on_rails/pass_through"
-  PicoRubyOnRails.pass_through(__FILE__)
+  require "picoruby_rails/pass_through"
+  PicoRubyRails.pass_through(__FILE__)
   return
 end
 module Puma

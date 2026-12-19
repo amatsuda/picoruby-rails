@@ -5,8 +5,8 @@
 # file is not on the load path (puma, a C extension) is passed over, as
 # Bundler passes over a gem with nothing to autorequire.
 unless RUBY_ENGINE == "mruby"
-  require "picoruby_on_rails/pass_through"
-  PicoRubyOnRails.pass_through(__FILE__)
+  require "picoruby_rails/pass_through"
+  PicoRubyRails.pass_through(__FILE__)
   return
 end
 require "pathname"
@@ -169,7 +169,7 @@ module Bundler
   rescue LoadError => e
     missing = e.message[/-- (\S+)\z/, 1]
     if missing && __native_extension?(missing)
-      warn "picoruby-on-rails: #{gem_name} is not loaded: #{missing} is a C extension"
+      warn "picoruby-rails: #{gem_name} is not loaded: #{missing} is a C extension"
       return
     end
     raise unless implicit && e.message.end_with?(name)

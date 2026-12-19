@@ -1,15 +1,15 @@
 # PicoRuby on Rails: compatibility shims that let CRuby libraries load on PicoRuby.
 #
-# Each file under picoruby_on_rails/ fills in one CRuby core or stdlib feature
+# Each file under picoruby_rails/ fills in one CRuby core or stdlib feature
 # that PicoRuby lacks. Anything that turns out to be a genuine PicoRuby bug is
 # fixed in PicoRuby instead and the shim is removed; see notes/findings.md.
-require "picoruby_on_rails/version"
+require "picoruby_rails/version"
 # On CRuby, where an app that bundles this gem can require it, nothing to do:
 # the shims are for PicoRuby.
 return unless RUBY_ENGINE == "mruby"
 
-module PicoRubyOnRails
-  # VERSION: lib/picoruby_on_rails/version.rb
+module PicoRubyRails
+  # VERSION: lib/picoruby_rails/version.rb
 
   # Run a block and print a CRuby-style error report instead of PicoRuby's.
   def self.try
@@ -40,23 +40,23 @@ if ENV["POR_TRACE"]
   end
 end
 
-require "picoruby_on_rails/module"
-require "picoruby_on_rails/encoding"
-require "picoruby_on_rails/unicode_normalize"
-require "picoruby_on_rails/rubygems"
-require "picoruby_on_rails/try_convert"
-require "picoruby_on_rails/psych"
+require "picoruby_rails/module"
+require "picoruby_rails/encoding"
+require "picoruby_rails/unicode_normalize"
+require "picoruby_rails/rubygems"
+require "picoruby_rails/try_convert"
+require "picoruby_rails/psych"
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
-require "picoruby_on_rails/version"
+require "picoruby_rails/version"
 
-module PicoRubyOnRails
+module PicoRubyRails
   PATCHES = {
-    # "gem/file" => "picoruby_on_rails/patches/name"
-    "concurrent/utility/engine" => "picoruby_on_rails/patches/concurrent_engine",
-    "rails/application/configuration" => "picoruby_on_rails/patches/erb_implementation",
-    "rails/source_annotation_extractor" => "picoruby_on_rails/patches/source_annotation_extractor",
+    # "gem/file" => "picoruby_rails/patches/name"
+    "concurrent/utility/engine" => "picoruby_rails/patches/concurrent_engine",
+    "rails/application/configuration" => "picoruby_rails/patches/erb_implementation",
+    "rails/source_annotation_extractor" => "picoruby_rails/patches/source_annotation_extractor",
   }
 end
 module Kernel
@@ -78,12 +78,12 @@ module Kernel
     # A patch applies once, after the library is in, whether this require
     # loaded it or a built-in gem had it from the start (socket).
     # require_relative hands require an absolute path, so match by suffix.
-    keys = PicoRubyOnRails::PATCHES.keys
+    keys = PicoRubyRails::PATCHES.keys
     i = 0
     while i < keys.size
       key = keys[i]
       if name == key || name.end_with?("/#{key}") || name.end_with?("/#{key}.rb")
-        __por_require_before_patches(PicoRubyOnRails::PATCHES[key])
+        __por_require_before_patches(PicoRubyRails::PATCHES[key])
       end
       i += 1
     end

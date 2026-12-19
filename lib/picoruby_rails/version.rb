@@ -1,3 +1,3 @@
-module PicoRubyOnRails
+module PicoRubyRails
   VERSION = "0.0.1"
 end

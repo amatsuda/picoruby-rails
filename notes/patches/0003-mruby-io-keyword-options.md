@@ -1,7 +1,7 @@
 # mruby-io: `File.new` and `IO.new` should take keyword options
 
 Status: opened upstream 2026-11-05 (mruby/mruby#7740), branch `io-keyword-options` on
-amatsuda/mruby. Shimmed meanwhile by `lib/picoruby_on_rails/file.rb`, which steps aside
+amatsuda/mruby. Shimmed meanwhile by `lib/picoruby_rails/file.rb`, which steps aside
 once `File.new(1, autoclose: false, path: "")` works.
 
 Target: mruby/mruby `mrbgems/mruby-io`.

@@ -1,4 +1,4 @@
-# The PicoRuby that picoruby-on-rails runs on: PicoRuby's host build
+# The PicoRuby that picoruby-rails runs on: PicoRuby's host build
 # (build_config/default.rb, which has every gem Rails needs from it),
 # built here, not in the PicoRuby checkout. bin/build-picoruby runs it:
 #   MRUBY_CONFIG=path/to/this/file rake -j8   (in the PicoRuby checkout)

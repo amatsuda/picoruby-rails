@@ -1,11 +1,11 @@
 require_relative "test_helper"
-require "picoruby_on_rails/launcher"
+require "picoruby_rails/launcher"
 require "tmpdir"
 require "open3"
 require "rbconfig"
 
 class LauncherTest < Minitest::Test
-  Launcher = PicoRubyOnRails::Launcher
+  Launcher = PicoRubyRails::Launcher
 
   # Launcher.checkout_picoruby replaced for the block (the checkout's own
   # build would win the search otherwise)
@@ -82,10 +82,10 @@ class LauncherTest < Minitest::Test
     refute_nil second
     assert_operator src.index("Gem.setup"), :<, second
     assert_includes src, RbConfig::CONFIG["rubylibdir"].inspect
-    assert_includes src, 'require "picoruby_on_rails"'
+    assert_includes src, 'require "picoruby_rails"'
 
     src = Launcher.bootstrap(lock: "/l", picoruby: "/p", target: "active_support", require_target: true)
-    assert_includes src, 'PicoRubyOnRails.try { require "active_support" }'
+    assert_includes src, 'PicoRubyRails.try { require "active_support" }'
   end
 
   def test_child_env
@@ -101,7 +101,7 @@ class LauncherTest < Minitest::Test
   # setup_bundle in a child CRuby, from a directory of its own, without the
   # test's own bundle in the environment
   def setup_bundle_in(dir, before: "")
-    code = "#{before}; require \"picoruby_on_rails/launcher\"; PicoRubyOnRails::Launcher.main([]) { PicoRubyOnRails::Launcher.setup_bundle; puts \"ok\" }"
+    code = "#{before}; require \"picoruby_rails/launcher\"; PicoRubyRails::Launcher.main([]) { PicoRubyRails::Launcher.setup_bundle; puts \"ok\" }"
     Bundler.with_unbundled_env do
       Open3.capture3("ruby", "-I", File.join(POR_ROOT, "lib"), "-e", code, chdir: dir)
     end
@@ -121,11 +121,11 @@ class LauncherTest < Minitest::Test
   def test_setup_bundle_rejects_a_pre_activated_gem_the_lock_lacks
     Dir.mktmpdir do |dir|
       lock_rake_only(dir)
-      gemspec = File.join(POR_ROOT, "picoruby-on-rails.gemspec")
-      before = "Gem.loaded_specs[\"picoruby-on-rails\"] = Gem::Specification.load(#{gemspec.inspect})"
+      gemspec = File.join(POR_ROOT, "picoruby-rails.gemspec")
+      before = "Gem.loaded_specs[\"picoruby-rails\"] = Gem::Specification.load(#{gemspec.inspect})"
       _out, err, status = setup_bundle_in(dir, before: before)
       assert_equal 1, status.exitstatus
-      assert_includes err, "picoruby-on-rails is not in"
+      assert_includes err, "picoruby-rails is not in"
     end
   end
 
@@ -151,7 +151,7 @@ class LauncherTest < Minitest::Test
       lock_rake_only(dir)
       _out, err, status = setup_bundle_in(dir)
       assert_equal 1, status.exitstatus
-      assert_includes err, "picoruby-on-rails is not in"
+      assert_includes err, "picoruby-rails is not in"
     end
   end
 end

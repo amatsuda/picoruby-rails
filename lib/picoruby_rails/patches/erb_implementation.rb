@@ -3,7 +3,7 @@
 # after load_defaults, so a generated app runs with its config as written
 # and Herb is never referenced (its autoload would raise). Not for
 # upstream: Herb would need a pure-Ruby parser.
-module PicoRubyOnRails
+module PicoRubyRails
   module LoadDefaultsWithoutHerb
     def load_defaults(target_version)
       super
@@ -13,4 +13,4 @@ module PicoRubyOnRails
     end
   end
 end
-Rails::Application::Configuration.prepend(PicoRubyOnRails::LoadDefaultsWithoutHerb)
+Rails::Application::Configuration.prepend(PicoRubyRails::LoadDefaultsWithoutHerb)

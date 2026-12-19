@@ -2,9 +2,9 @@
 # (on the load path from the stdlib directory). The tables are compiled on
 # first use; they are large regexps, which is why the regexp engine's class
 # storage was widened for them.
-require "picoruby_on_rails/ractor"
+require "picoruby_rails/ractor"
 
-module PicoRubyOnRails
+module PicoRubyRails
   module UnicodeNormalize
     def self.load
       return if @loaded
@@ -18,7 +18,7 @@ end
 class String
   unless method_defined?(:unicode_normalize)
     def unicode_normalize(form = :nfc)
-      PicoRubyOnRails::UnicodeNormalize.load
+      PicoRubyRails::UnicodeNormalize.load
       ::UnicodeNormalize.normalize(self, form)
     end
 
@@ -27,7 +27,7 @@ class String
     end
 
     def unicode_normalized?(form = :nfc)
-      PicoRubyOnRails::UnicodeNormalize.load
+      PicoRubyRails::UnicodeNormalize.load
       ::UnicodeNormalize.normalized?(self, form)
     end
   end

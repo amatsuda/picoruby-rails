@@ -3,8 +3,8 @@
 # and parses a test file only to run a test by its line number
 # (`rails test file:line`). That one use raises.
 unless RUBY_ENGINE == "mruby"
-  require "picoruby_on_rails/pass_through"
-  PicoRubyOnRails.pass_through(__FILE__)
+  require "picoruby_rails/pass_through"
+  PicoRubyRails.pass_through(__FILE__)
   return
 end
 module Prism

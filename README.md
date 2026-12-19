@@ -19,13 +19,13 @@ branch: "main"`, or a path to a checkout):
 
 ```ruby
 # Gemfile
-gem "picoruby-on-rails", require: false
+gem "picoruby-rails", require: false
 ```
 
 ```console
 bundle install                        # on CRuby, as always
 bundle exec prails doctor             # the PicoRuby found, and what Rails needs of it
-bundle binstubs picoruby-on-rails     # bin/prails
+bundle binstubs picoruby-rails        # bin/prails
 bin/prails server                     # http://127.0.0.1:3000, on PicoRuby
 bin/prails test
 bin/prails g scaffold Post title:string body:text
@@ -37,7 +37,7 @@ exec` or the binstub, never bare: RubyGems' own wrapper for an installed `prails
 the gem and its railties dependency before Bundler, and an edge Rails from git or a path is no
 installed gem. The gem is inert on
 CRuby: `bin/rails server` there runs the real puma, nokogiri, psych and bootsnap as before, and
-`require "picoruby_on_rails"` does nothing.
+`require "picoruby_rails"` does nothing.
 
 **The PicoRuby.** `prails` runs the first `picoruby` on `PATH`, or the one `PICORUBY` names, and
 needs PicoRuby's host build (`build_config/default.rb`) from master at or after 2026-12-19
@@ -110,19 +110,19 @@ bin/prails new ../blog --minimal --skip-bundle --skip-git   # a new app, as CRub
 
 An app to run it against is one `prails new` away. In the new app, point its Gemfile at this
 checkout and at Rails (`gem "rails", path: "/path/to/rails"` in place of the version line, and
-`gem "picoruby-on-rails", path: "/path/to/picoruby-on-rails", require: false`), then:
+`gem "picoruby-rails", path: "/path/to/picoruby-rails", require: false`), then:
 
 ```console
 bundle install                                       # on CRuby
-/path/to/picoruby-on-rails/bin/prails doctor
-/path/to/picoruby-on-rails/bin/prails g scaffold Post title:string body:text
-/path/to/picoruby-on-rails/bin/prails db:prepare     # its databases
-/path/to/picoruby-on-rails/bin/prails test           # the scaffold's tests
-/path/to/picoruby-on-rails/bin/prails s              # http://127.0.0.1:3000/posts (-p PORT for another port)
-POR_RAISE=1 /path/to/picoruby-on-rails/bin/prails s  # exceptions to the server log, not the 500 page
+/path/to/picoruby-rails/bin/prails doctor
+/path/to/picoruby-rails/bin/prails g scaffold Post title:string body:text
+/path/to/picoruby-rails/bin/prails db:prepare     # its databases
+/path/to/picoruby-rails/bin/prails test           # the scaffold's tests
+/path/to/picoruby-rails/bin/prails s              # http://127.0.0.1:3000/posts (-p PORT for another port)
+POR_RAISE=1 /path/to/picoruby-rails/bin/prails s  # exceptions to the server log, not the 500 page
 ```
 
-or `bundle binstubs picoruby-on-rails` there and `bin/prails` as in Installing.
+or `bundle binstubs picoruby-rails` there and `bin/prails` as in Installing.
 
 The load path on PicoRuby is the lock's of the Gemfile Bundler finds: `prails` sets the bundle
 up on CRuby first (so a missing Gemfile, lock, or the gem itself each get a plain message),
@@ -146,7 +146,7 @@ data lasts as long as the server.
 
 `prails new APP --dev` generates an app on PicoRuby. Rails shells out for the bundle with
 `"#{Gem.ruby}" "#{Gem.bin_path("bundler", "bundle")}" install`: the bundler executable is
-`lib/picoruby_on_rails/exe/bundle`, which hands `bundle exec rails ...` (how `--dev` re-runs the
+`lib/picoruby_rails/exe/bundle`, which hands `bundle exec rails ...` (how `--dev` re-runs the
 generator once Rails is in the bundle) to the bundle's Rails on PicoRuby and everything else
 (`install`, `lock`, `binstubs`, `exec kamal`) to CRuby's Bundler, where the gems are installed.
 The installers Rails runs afterwards (`bin/rails importmap:install`, `turbo:install`,
@@ -161,13 +161,13 @@ extension is passed over by `Bundler.require` with a warning.
 
 - `exe/prails` the executable; `libexec/picoruby` what `Gem.ruby` names and what `picoruby`
   resolves to for the processes `prails` starts. Both run on CRuby through
-  `lib/picoruby_on_rails/launcher.rb`: Bundler finds the app's bundle, a PicoRuby is found, a
+  `lib/picoruby_rails/launcher.rb`: Bundler finds the app's bundle, a PicoRuby is found, a
   bootstrap file is written and PicoRuby is exec'd on it.
-- `lib/picoruby_on_rails/check.rb` what Rails needs from a PicoRuby, probed by the bootstrap
+- `lib/picoruby_rails/check.rb` what Rails needs from a PicoRuby, probed by the bootstrap
   before anything else and printed by `prails doctor`.
-- `lib/picoruby_on_rails.rb` loads the shims, each only when the build lacks the feature; a
+- `lib/picoruby_rails.rb` loads the shims, each only when the build lacks the feature; a
   no-op on CRuby.
-- `lib/picoruby_on_rails/*.rb` core shims (Encoding names, String#unicode_normalize,
+- `lib/picoruby_rails/*.rb` core shims (Encoding names, String#unicode_normalize,
   what picoruby-rubygems leaves to a program (`Gem.ruby`, `Gem.bin_path`, `Gem.default_dir`,
   and `Kernel#gem` taking PicoRuby's built-in libraries), Hash#merge conversion, Psych as a name
   for YAML, Module#ruby2_keywords, a Ractor stand-in). Thread, Mutex, Queue, Monitor and
@@ -175,9 +175,9 @@ extension is passed over by `Bundler.require` with a warning.
 - `lib/*.rb` stand-ins for gems PicoRuby cannot load or does not need (`bundler`,
   `rails-html-sanitizer`, and stubs such as `puma`, `bootsnap`, `nokogiri`, `prism`). Each
   starts with a `RUBY_ENGINE` guard: on CRuby, where the app has this `lib/` on its load path
-  too, `PicoRubyOnRails.pass_through` (`lib/picoruby_on_rails/pass_through.rb`) loads the real
+  too, `PicoRubyRails.pass_through` (`lib/picoruby_rails/pass_through.rb`) loads the real
   file of that name from the rest of the load path instead.
-- `lib/picoruby_on_rails/patches/` temporary workarounds inside third-party gems, each tied to
+- `lib/picoruby_rails/patches/` temporary workarounds inside third-party gems, each tied to
   a pending PicoRuby/mruby fix.
 - `test/` the CRuby-side tests (`bundle exec rake test`): the guard, the launcher, `prails
   doctor`. The PicoRuby side is the smokes (`bin/*-smoke.rb` through `bin/por`) and an app

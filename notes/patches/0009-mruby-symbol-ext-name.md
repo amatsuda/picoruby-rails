@@ -1,7 +1,7 @@
 # mruby-symbol-ext: Symbol#downcase & co. modify #to_s's String in place
 
 Status: merged upstream 2026-11-28 (mruby/mruby#7885); PicoRuby's mruby submodule
-(f601369b9) has it, and the shim `lib/picoruby_on_rails/patches/symbol_case.rb` was
+(f601369b9) has it, and the shim `lib/picoruby_rails/patches/symbol_case.rb` was
 removed on 2026-12-06. It was loaded after `active_support/core_ext/symbol/to_s` and
 only while `:a.downcase` raised FrozenError there.
 

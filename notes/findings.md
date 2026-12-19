@@ -47,7 +47,7 @@ The host build config left out standard mruby gems that Rails' dependencies need
 - **PicoRuby** `Kernel#warn`, `Kernel#at_exit`, `Kernel#__dir__`, `Kernel#pp`.
 - **PicoRuby** `Module#autoload` / `autoload?`. Rack and every Rails framework register nearly
   all constants with autoload. Shimmed via `const_missing` in
-  `lib/picoruby_on_rails/autoload.rb`; the same design would work inside PicoRuby.
+  `lib/picoruby_rails/autoload.rb`; the same design would work inside PicoRuby.
 - **PicoRuby** `Module#private_class_method`, `public_class_method`, `private_constant`,
   `public_constant`, `ruby2_keywords`, `deprecate_constant`. Shimmed as no-ops.
 - **PicoRuby** `Thread`, `Mutex`, `Monitor`, `MonitorMixin`. Shimmed as single-threaded
@@ -213,7 +213,7 @@ conditionals, POSIX classes, octal escapes, backreferences, possessive quantifie
 - #7744 `Integer()`/`Float()` with `exception: false`.
 - #7745 `Encoding::US_ASCII`.
 
-Shims for #7740–#7745 are in `lib/picoruby_on_rails/{file,module_hooks,
+Shims for #7740–#7745 are in `lib/picoruby_rails/{file,module_hooks,
 method_reflection,conversions,encoding}.rb`; each steps aside once the build has
 the fix.
 
@@ -223,7 +223,7 @@ the fix.
 Gregorian, `_parse`/`strptime` for the formats Rails meets), `openssl` (Digest, HMAC,
 Cipher AES-CBC/GCM, PBKDF2, KDF over picoruby-mbedtls; HMAC-SHA1 in Ruby), `digest`,
 `zlib` (crc32/adler32 real, deflate raises), `psych`/`yaml` (tag tables over
-picoruby-yaml's parser), `picoruby_on_rails/{dir,rational,weak_map,strftime,time,
+picoruby-yaml's parser), `picoruby_rails/{dir,rational,weak_map,strftime,time,
 unicode_normalize,rubygems,ractor,module_hooks,method_reflection,conversions,
 encoding,file}`, `patches/socket` (Socket::AF_INET constants; gone since picoruby/picoruby#596, 2026-11-28). `bin/por` now puts
 CRuby's own pure-Ruby stdlib directory (`RbConfig::CONFIG["rubylibdir"]`) last on
@@ -471,7 +471,7 @@ exception page is not exercised.
 
 ## 2026-11-07: Thread over mruby-task
 
-picoruby_on_rails/thread.rb: Thread, Mutex, ConditionVariable, Queue, SizedQueue over
+picoruby_rails/thread.rb: Thread, Mutex, ConditionVariable, Queue, SizedQueue over
 mruby-task, and a reentrant Monitor/MonitorMixin (monitor.rb) as CRuby's. The main script
 is itself a Task, so Thread.new starts a Task and threads interleave at sleep, blocking
 pops, join and timeslice expiry, as under the GVL. Mutex is a one-token Task::Queue
@@ -563,7 +563,7 @@ serve full CRUD over `bin/rails server` once the table is in db/schema.rb
 (the in-memory DB does not keep migrations).
 
 Two mruby-io gaps on the way, both still on mruby master, shimmed in
-lib/picoruby_on_rails/file.rb (each feature-detected):
+lib/picoruby_rails/file.rb (each feature-detected):
 - `File.split` is missing (Rails' `migration_template`); mruby/mruby#7769.
 - `IO.sysopen(path, mode, nil)` raised TypeError; CRuby takes a nil
   permission as 0666. Thor's `create_file` does
@@ -614,7 +614,7 @@ server and generate work through it. Rails' own help text still says
   although the class redefined it public (Thor's public_task), and
   public_methods the other way round. Fix on mruby branch
   method-list-visibility (the nearest definition decides), mruby/mruby#7774; shim
-  lib/picoruby_on_rails/method_lists.rb meanwhile.
+  lib/picoruby_rails/method_lists.rb meanwhile.
 - titleize's `/\b(?<!\w['’`()])\p{Lower}/`: picoruby-regexp had no \p{}.
   **PicoRuby** fix: character properties of the POSIX class names, ASCII
   as those classes are (rails-compat 338de7a7).
@@ -642,7 +642,7 @@ Rails asks the engine: the binstubs' shebang (`env picoruby`, Thor's
 ruby_install_name), the Dockerfile's RUBY_VERSION (4.0), and the Gemfile's
 debug/brakeman/rubocop group (only for RUBY_ENGINE "ruby"). Walls:
 - File.executable?, readable?, mtime, ftype, identical? and the rest of
-  FileTest: not in mruby-io. Shim lib/picoruby_on_rails/file_test.rb over
+  FileTest: not in mruby-io. Shim lib/picoruby_rails/file_test.rb over
   File::Stat (ftype over lstat; identical? takes an IO).
 - Dir::Tmpname (Tempfile): lib/tmpdir.rb now loads CRuby's tmpdir.rb
   where File::Stat exists.
@@ -681,12 +681,12 @@ order:
   bin/por's load path.
 - `paths.sort_by!.with_index { }` in Propshaft: **mruby**, Array#sort_by!
   without a block raised TypeError instead of returning an Enumerator.
-  Shim lib/picoruby_on_rails/array.rb; sent as mruby/mruby#7778.
+  Shim lib/picoruby_rails/array.rb; sent as mruby/mruby#7778.
 - Regexp.quote (Rake): **PicoRuby**, picoruby-regexp had escape only.
   Fixed on rails-compat.
 - TOPLEVEL_BINDING (ERB#result, so database.yml; also `rails runner`):
   PicoRuby has Binding but not the constant. Shim
-  lib/picoruby_on_rails/toplevel_binding.rb; candidate for PicoRuby.
+  lib/picoruby_rails/toplevel_binding.rb; candidate for PicoRuby.
 - database.yml's `default: &default` and `<<: *default`: **PicoRuby**,
   picoruby-yaml had no anchors, aliases or merge keys, and flattened a
   block mapping under an anchored key. Fixed on rails-compat.
@@ -848,7 +848,7 @@ so it shadows outer names the way CRuby's does; `module X`/`class X` load a
 pending X first; const_defined?/defined? see it without loading;
 defined?(A::B) loads A only. 24 probes match CRuby (scratchpad al.rb), plus
 16 tests in mruby's test/t/autoload.rb. With the submodule checked out on the
-branch, picoruby_on_rails/autoload.rb no longer loads (it is guarded by
+branch, picoruby_rails/autoload.rb no longer loads (it is guarded by
 `Module.method_defined?(:autoload)`), and smokes and subcommands stay green.
 Two things it surfaced:
 - picoruby-require loaded a file again when it was required while still
@@ -892,7 +892,7 @@ mruby/mruby#7798 merged (15e41abf6), with two follow-ups by matz: a
 NotImplementedError naming the missing Kernel#require (PicoRuby has one), and
 a flag that skips the autoload check until Module#autoload is first called.
 Submodule bumped to 94a623b84 (rails-compat 2e4bea87); the const_missing
-shim picoruby_on_rails/autoload.rb is deleted. Smokes, subcommands and
+shim picoruby_rails/autoload.rb is deleted. Smokes, subcommands and
 `rails test` are as on the branch.
 
 ## 2026-11-10: caller_locations upstream
@@ -1133,7 +1133,7 @@ from it was alive, and cleanup() freed the argument buffers after the
 close. A SystemExit is no longer turned into exit() at once either, so
 mruby-exit's at_exit blocks run as the state is closed, with `$!` set, as
 do the finalizers of the objects still alive. Kernel#at_exit in kernel.rb,
-PicoRubyOnRails.run_at_exit and bin/por's begin/rescue that called it are
+PicoRubyRails.run_at_exit and bin/por's begin/rescue that called it are
 gone. minitest runs the tests from its at_exit block as before, and a
 failing test or an uncaught exception still exits 1.
 
@@ -1220,7 +1220,7 @@ with Active Storage boots under `rails runner` and serves `/up` and `/`.
 RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
 
 - `Gem.ruby` is `bin/picoruby` (bin/por), `Gem.bin_path("bundler", "bundle")`
-  is `lib/picoruby_on_rails/exe/bundle`, a Ruby file that hands
+  is `lib/picoruby_rails/exe/bundle`, a Ruby file that hands
   `bundle exec rails ...` to Rails' executable on PicoRuby (how `--dev`
   re-runs the generator once Rails is bundled) and everything else to
   CRuby's Bundler; any other gem's `bin_path` is asked of CRuby's RubyGems.
@@ -1281,7 +1281,7 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
 
 - `build_config.rb` now builds mruby-task-thread and mruby-task-monitor
   (gemdir under picoruby-mruby/lib/mruby/mrbgems, as host-full.rb does for
-  the other mruby gems). `lib/picoruby_on_rails/thread.rb` and `monitor.rb`
+  the other mruby gems). `lib/picoruby_rails/thread.rb` and `monitor.rb`
   are gone; `lib/thread.rb` and `lib/monitor.rb` stay as empty requires.
   bin/thread-smoke.rb 29/29 with output identical to CRuby's; as-smoke
   63/63, app-smoke 10/10, app2-smoke 11/11 (the AR pool reaper thread is
@@ -1322,9 +1322,9 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   requests, slow.rb (a 1 s handler) answers four concurrent requests in
   1.03 s wall. Its access log works too.
 - Two shims here, both for mruby-task-thread gaps: `ThreadGroup`
-  (lib/picoruby_on_rails/thread_group.rb; WEBrick's `start` makes a group
+  (lib/picoruby_rails/thread_group.rb; WEBrick's `start` makes a group
   per connection thread) and a cooperative `IO.select`
-  (lib/picoruby_on_rails/io_select.rb). Without the latter the server
+  (lib/picoruby_rails/io_select.rb). Without the latter the server
   accepted and never answered: mruby-io's `IO.select` with no timeout blocks
   in C, so the handler thread started for a connection cannot run until
   the next connection arrives; with a timeout it is cut short by the VM's
@@ -1342,7 +1342,7 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
 
 ## 2026-12-07: lib/ audit against PicoRuby master (cd0d5f73)
 
-- Gone now: `lib/picoruby_on_rails/file_test.rb` (mruby-io defines a
+- Gone now: `lib/picoruby_rails/file_test.rb` (mruby-io defines a
   working `File.birthtime` where the platform has one, so the shim's
   `respond_to?` guard never fired; the "still needed" line above was
   wrong), `lib/delegate.rb` (byte for byte CRuby's, which is on the load
@@ -1354,7 +1354,7 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   mruby-task-thread and mruby-task-monitor, d69c8b2d, so build_config.rb's
   two gem lines go too), `io/wait`, `io/nonblock` (picoruby-socket) and
   `digest` with md5/sha1/sha2 (picoruby-digest, cd0d5f73).
-  `picoruby_on_rails/io_select.rb` too: picoruby-socket replaces
+  `picoruby_rails/io_select.rb` too: picoruby-socket replaces
   `IO.select` for every IO (b1f4c2c8), and a bare `IO.select` there lets
   other threads run, keeps its timeout and wakes on data.
 - Breaks on PicoRuby master: `lib/openssl.rb` subclasses `Digest::Class`
@@ -1387,7 +1387,7 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
   `lib/io/nonblock.rb` (a built-in of the same name is already loaded, so
   `require` answers false and never reaches them), the two mruby-task gem
   lines of build_config.rb (host-full.rb has them),
-  `picoruby_on_rails/io_select.rb` (picoruby-socket's `IO.select` lets the
+  `picoruby_rails/io_select.rb` (picoruby-socket's `IO.select` lets the
   other threads run; ours only polled it) and the `RUBY_RELEASE_DATE`
   fallback (picoruby/picoruby#619).
 - Checked on PicoRuby master 71127150: all smokes unchanged; examples/blog
@@ -1430,7 +1430,7 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
 
 ## 2026-12-09: Kernel#system from PicoRuby
 
-- Gone: `lib/picoruby_on_rails/system.rb` (Kernel#system and Kernel#` over
+- Gone: `lib/picoruby_rails/system.rb` (Kernel#system and Kernel#` over
   IO.popen). PicoRuby master (#632, then e30fe02a and 1adab435) builds
   mruby-process-spawn into the POSIX mruby builds: Kernel#system,
   Process.spawn and backticks run host commands, and r2p2 hands the
@@ -1447,7 +1447,7 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
 - PicoRuby's mruby pin (a51fac84c) has ThreadGroup in mruby-task-thread
   (mruby/mruby#7921) and Module#const_source_location in mruby-metaprog
   (mruby/mruby#7914), which the 2026-12-07 entry was waiting for.
-- Gone: `lib/picoruby_on_rails/thread_group.rb`, the const_source_location
+- Gone: `lib/picoruby_rails/thread_group.rb`, the const_source_location
   half of `module.rb`, and `lib/timeout.rb`. The timeout gem's timeout.rb
   loads now and times out: `Timeout.timeout(0.3) { sleep 2 }` raises
   Timeout::Error after 0.3 s, where the stub ran the block to the end.
@@ -1485,7 +1485,7 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
 
 ## 2026-12-09: Thread.each_caller_location from mruby
 
-- Gone: `lib/picoruby_on_rails/caller_locations.rb`. PicoRuby's mruby
+- Gone: `lib/picoruby_rails/caller_locations.rb`. PicoRuby's mruby
   sync (4accf7f9) has mruby/mruby#7938: mruby-kernel-ext's
   Thread.each_caller_location, with Ruby 3.4's start and length.
 - Against CRuby, the frames it yields match with no arguments, with a
@@ -1549,7 +1549,7 @@ RubyGems shim had no `bin_path` and a bare "picoruby" for `Gem.ruby`.
 
 ## 2026-12-10: WEBrick serves rails server
 
-- Gone: `lib/picoruby_on_rails/http_server.rb` (one request at a time,
+- Gone: `lib/picoruby_rails/http_server.rb` (one request at a time,
   one per connection) and `patches/rackup_handler.rb`. On PicoRuby master
   d3829d15 WEBrick runs as it is: what the 2026-12-06 spike needed is in
   (picoruby-socket's sockets are IOs, its IO.select lets the other threads
@@ -1678,7 +1678,7 @@ build from that PicoRuby.
 of the YAML shim since 2026-12-10 was `Psych = YAML` and two version
 constants, loaded by `require "yaml"` taking lib/yaml.rb over the
 built-in gem. picoruby-yaml's YAML is there at boot, so
-lib/picoruby_on_rails/psych.rb names it Psych then, with YAML::VERSION
+lib/picoruby_rails/psych.rb names it Psych then, with YAML::VERSION
 "0.0.0-por" for Active Record's YAML column coder, the one reader of the
 version. LIBYAML_VERSION had no reader in Rails or the bundled gems and
 is gone. lib/psych.rb stays as an empty file for a bare `require "psych"`
@@ -1716,7 +1716,7 @@ for an unknown account, and uname. The readers under por: concurrent-ruby,
 minitest and rake read nprocessors; DRb's UNIX server and WEBrick read
 getpwnam/getgrnam; pp reads getpwuid/getgrgid for a File::Stat.
 
-What stays here is one override, lib/picoruby_on_rails/etc.rb:
+What stays here is one override, lib/picoruby_rails/etc.rb:
 Etc.nprocessors answers 1. With the real count, Rails parallelizes any
 test suite over 50 tests across that many forked workers (the host build
 answers true to Process.respond_to?(:fork)), and the workers report to the
@@ -1765,15 +1765,15 @@ the fix reaches PicoRuby:
 - **mruby** mruby/mruby#8045: `Kernel#raise` took two arguments;
   CRuby's third is the backtrace, and the drb gem re-raises every
   connection failure as `raise(DRbConnError, $!.message, $!.backtrace)`.
-  Shim: lib/picoruby_on_rails/kernel.rb, which costs a frame in every
+  Shim: lib/picoruby_rails/kernel.rb, which costs a frame in every
   backtrace ("in raise") while it is in.
 - **mruby** mruby/mruby#8046: `Symbol#id2name`, which the drb
-  gem writes method names with. Shim: lib/picoruby_on_rails/symbol.rb.
+  gem writes method names with. Shim: lib/picoruby_rails/symbol.rb.
 - **mruby** mruby/mruby#8047: `Process.setproctitle`,
   which each worker names itself with; mruby-process gets it through its
   HAL, and the POSIX port writes the title over the argv strings as
   CRuby does (matz's follow-up be10bc226), so `ps` shows it on Linux and
-  macOS. Shim: lib/picoruby_on_rails/process.rb keeps the title and
+  macOS. Shim: lib/picoruby_rails/process.rb keeps the title and
   tells ps nothing.
 - **mruby** mruby/mruby#8048: fork(2) copies every task of the VM
   into the child, so the parent's threads ran on in the worker: the
@@ -1781,7 +1781,7 @@ the fix reaches PicoRuby:
   descriptor, and the worker's `DRb.stop_service` joined that thread
   forever. CRuby leaves only the forking thread. mruby-task-thread now
   ends the other threads in the child (their tasks terminated at once,
-  without ensure clauses). Shim: lib/picoruby_on_rails/process.rb does
+  without ensure clauses). Shim: lib/picoruby_rails/process.rb does
   the same around `Process.__fork` until then.
 
 Outside the runner nothing changes: `require "drb"` was unused under por
@@ -1844,9 +1844,9 @@ added the two itself; now it only loads default.rb. Needs PicoRuby
 3f9601ef or later; against an older checkout StringIO and File.stat
 are missing from the build.
 
-## 2026-12-19: picoruby-on-rails as a gem
+## 2026-12-19: picoruby-rails as a gem
 
-The repo is a gem now (`picoruby-on-rails.gemspec`): an app adds it to
+The repo is a gem now (`picoruby-rails.gemspec`): an app adds it to
 its Gemfile, `bundle install`s on CRuby, and `bundle exec prails` runs
 the app's rails command on an installed PicoRuby. What was learned on
 the way:
@@ -1855,7 +1855,7 @@ the way:
   master has reported 4.0.6 since 2026-09-29, the day 4.0.5 shipped,
   and what Rails needs (mruby-stringio, mruby-io-stat in default.rb)
   landed 2026-12-19. So `prails` probes the features themselves, on
-  PicoRuby, before anything else (`lib/picoruby_on_rails/check.rb`).
+  PicoRuby, before anything else (`lib/picoruby_rails/check.rb`).
   Homebrew's formula builds `build_config/default.rb`, so `brew install
   --HEAD picoruby` is a PicoRuby prails runs on; the stable bottle is not.
 - The stand-ins under `lib/` (`puma.rb`, `psych.rb`, `bundler.rb`, ...)
@@ -1863,7 +1863,7 @@ the way:
   Bundler's load-path order is not ours to pick. Each starts with a
   `RUBY_ENGINE` guard that, on CRuby, `load`s the next file of the same
   name on `$LOAD_PATH` (`pass_through.rb`). A one-line `return
-  PicoRubyOnRails.pass_through(__FILE__) unless ...` compiles on both
+  PicoRubyRails.pass_through(__FILE__) unless ...` compiles on both
   engines but CRuby warns "argument of top-level return is ignored";
   the guard is a block with a bare `return`. No gem has a
   `rackup/handler/puma.rb` on CRuby (puma 8 has `rack/handler/puma.rb`,
@@ -1881,7 +1881,7 @@ the way:
   again; the launcher's own PATH search for `picoruby` would then find
   itself. It skips its own `libexec/`, exports `PICORUBY` to children,
   and the `bundle` stand-in stays off PATH under
-  `lib/picoruby_on_rails/exe/`. CRuby's `bindir` follows `libexec/` on
+  `lib/picoruby_rails/exe/`. CRuby's `bindir` follows `libexec/` on
   that PATH so `ruby` and `bundle` are the CRuby that ran prails.
 
 ## 2026-12-19: examples/blog removed
@@ -1890,3 +1890,11 @@ The example app was `rails new blog --minimal --skip-bundle --skip-git`
 plus one scaffold, and nothing else: `prails new` writes the same app,
 and the gem route (README) is the test of it now. The entries above that
 name it describe runs against that app at the time.
+
+## 2026-12-20: renamed to picoruby-rails
+
+The gem is `picoruby-rails` (was `picoruby-on-rails`): `picoruby-rails.gemspec`,
+`lib/picoruby_rails.rb`, `lib/picoruby_rails/`, module `PicoRubyRails`. `prails`,
+`bin/por` and the `POR_*` environment variables keep their names. An app's Gemfile
+line is `gem "picoruby-rails", require: false`; the binstub command is `bundle binstubs
+picoruby-rails`.

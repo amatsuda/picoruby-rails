@@ -34,8 +34,8 @@ class PassThroughTest < Minitest::Test
     assert_equal "Rackup::Handler::Puma #{Gem.loaded_specs["puma"].version}", out
   end
 
-  def test_picoruby_on_rails_on_cruby_defines_nothing
-    out, err, status = cruby('require "picoruby_on_rails"; print defined?(PicoRubyOnRails::PATCHES).inspect')
+  def test_picoruby_rails_on_cruby_defines_nothing
+    out, err, status = cruby('require "picoruby_rails"; print defined?(PicoRubyRails::PATCHES).inspect')
     assert status.success?, err
     assert_equal "nil", out
   end
@@ -52,10 +52,10 @@ class PassThroughTest < Minitest::Test
   end
 
   def test_pass_through_without_a_real_file_raises
-    require "picoruby_on_rails/pass_through"
+    require "picoruby_rails/pass_through"
     e = assert_raises(LoadError) do
-      PicoRubyOnRails.pass_through(File.join(POR_ROOT, "lib/no_such_por_stand_in.rb"))
+      PicoRubyRails.pass_through(File.join(POR_ROOT, "lib/no_such_por_stand_in.rb"))
     end
-    assert_equal "cannot load such file -- no_such_por_stand_in (picoruby-on-rails has only its PicoRuby stand-in)", e.message
+    assert_equal "cannot load such file -- no_such_por_stand_in (picoruby-rails has only its PicoRuby stand-in)", e.message
   end
 end

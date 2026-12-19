@@ -4,8 +4,8 @@
 # each stand-in starts with
 #
 #   unless RUBY_ENGINE == "mruby"
-#     require "picoruby_on_rails/pass_through"
-#     PicoRubyOnRails.pass_through(__FILE__)
+#     require "picoruby_rails/pass_through"
+#     PicoRubyRails.pass_through(__FILE__)
 #     return
 #   end
 #
@@ -14,7 +14,7 @@
 # absolute path: __FILE__, __dir__ and require_relative are the real file's
 # own, and a later require_relative back to it (puma's rack/handler/puma.rb,
 # bundler/setup.rb) finds it loaded instead of running it again.
-module PicoRubyOnRails
+module PicoRubyRails
   LIB_DIR = File.expand_path("..", __dir__)
 
   def self.pass_through(file)
@@ -25,6 +25,6 @@ module PicoRubyOnRails
       return require(candidate) if File.file?(candidate)
     end
     feature = relative.delete_suffix(".rb")
-    raise LoadError, "cannot load such file -- #{feature} (picoruby-on-rails has only its PicoRuby stand-in)"
+    raise LoadError, "cannot load such file -- #{feature} (picoruby-rails has only its PicoRuby stand-in)"
   end
 end

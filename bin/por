@@ -1,6 +1,6 @@
 #!/usr/bin/env ruby
 # Run a Ruby file or a `require` target under PicoRuby with the Rails shims
-# loaded, from this checkout (lib/picoruby_on_rails/launcher.rb does the work;
+# loaded, from this checkout (lib/picoruby_rails/launcher.rb does the work;
 # an app uses `prails`).
 #   bin/por active_support/core_ext/object/blank      # require it
 #   bin/por path/to/script.rb                          # run a script (any file)
@@ -8,9 +8,9 @@
 # The load path is the lock's of the Gemfile Bundler finds (BUNDLE_GEMFILE,
 # else the nearest Gemfile above the current directory: an app's, or this
 # repo's, which names Rails from $RAILS), as Gem.setup reads it.
-require_relative "../lib/picoruby_on_rails/launcher"
+require_relative "../lib/picoruby_rails/launcher"
 
-PicoRubyOnRails::Launcher.main(ARGV) do
-  target = ARGV.shift or raise PicoRubyOnRails::Launcher::Error, "usage: bin/por TARGET [args]"
-  PicoRubyOnRails::Launcher.run(target, ARGV, require_target: !File.file?(target))
+PicoRubyRails::Launcher.main(ARGV) do
+  target = ARGV.shift or raise PicoRubyRails::Launcher::Error, "usage: bin/por TARGET [args]"
+  PicoRubyRails::Launcher.run(target, ARGV, require_target: !File.file?(target))
 end

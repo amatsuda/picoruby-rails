@@ -47,4 +47,4 @@ assert('Module#< with singleton classes') do
 end
 ```
 
-Shimmed meanwhile in `lib/picoruby_on_rails/module_compare.rb` (pure Ruby over `ancestors`).
+Shimmed meanwhile in `lib/picoruby_rails/module_compare.rb` (pure Ruby over `ancestors`).

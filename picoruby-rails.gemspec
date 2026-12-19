@@ -1,14 +1,14 @@
-require_relative "lib/picoruby_on_rails/version"
+require_relative "lib/picoruby_rails/version"
 
 Gem::Specification.new do |s|
-  s.name = "picoruby-on-rails"
-  s.version = PicoRubyOnRails::VERSION
+  s.name = "picoruby-rails"
+  s.version = PicoRubyRails::VERSION
   s.summary = "Run a Rails app on PicoRuby"
   s.description = "prails runs a Rails app's rails command on an installed PicoRuby host build, " \
                   "with the shims CRuby libraries need there; inert when the app runs on CRuby."
   s.authors = ["Akira Matsuda"]
   s.license = "MIT"
-  s.homepage = "https://github.com/amatsuda/picoruby-on-rails"
+  s.homepage = "https://github.com/amatsuda/picoruby-rails"
 
   s.files = Dir["lib/**/*", "libexec/*", "exe/*"] + %w[README.md LICENSE]
   s.require_paths = ["lib"]

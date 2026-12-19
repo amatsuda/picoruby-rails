@@ -2,8 +2,8 @@
 # requires it when Action Dispatch's test cases load, and uses it only in
 # the DOM assertions (assert_dom, assert_select), which raise here.
 unless RUBY_ENGINE == "mruby"
-  require "picoruby_on_rails/pass_through"
-  PicoRubyOnRails.pass_through(__FILE__)
+  require "picoruby_rails/pass_through"
+  PicoRubyRails.pass_through(__FILE__)
   return
 end
 module Nokogiri

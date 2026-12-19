@@ -4,7 +4,7 @@ Status: in mruby master since 2026-11-28 (d70c78312, e99ea001b, 6dcb24f0b) as a 
 check only. The proposal to dispatch `to_str` / `to_ary` / `to_hash` (mruby/mruby#7886)
 was declined and closed; `doc/limitations.md` now records the policy. PicoRuby's mruby
 submodule (f601369b9) has the three methods, and the shim block in
-`lib/picoruby_on_rails/try_convert.rb` was removed on 2026-12-06; the file keeps
+`lib/picoruby_rails/try_convert.rb` was removed on 2026-12-06; the file keeps
 the `Hash#merge` conversion below. `Array#to_ary` (identity) is a different matter
 from implicit conversion, and mruby defines it since bc4972d3e (2026-12-10, in
 PicoRuby's submodule ff763d28a); that shim was removed on 2026-12-13.
@@ -23,7 +23,7 @@ this: once linked, every C function in the build runs under the weaker invariant
 same reasoning will apply to any future proposal of implicit conversion.
 
 Consequence for the one shim left in the same file: `Hash#merge` with a `to_hash`
-argument stays in picoruby-on-rails. It will not be accepted upstream.
+argument stays in picoruby-rails. It will not be accepted upstream.
 
 The `mrb_check_funcall()` core helper written for #7886 (respond_to? / method table /
 respond_to_missing? / method_missing lookup in CRuby's order) was not taken either, as

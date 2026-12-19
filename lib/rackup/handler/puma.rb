@@ -5,8 +5,8 @@
 # The constant is the same class, so Rails' use_puma? (a Handler::Puma
 # name) stays false and Rails prints the listening address itself.
 unless RUBY_ENGINE == "mruby"
-  require "picoruby_on_rails/pass_through"
-  PicoRubyOnRails.pass_through(__FILE__)
+  require "picoruby_rails/pass_through"
+  PicoRubyRails.pass_through(__FILE__)
   return
 end
 require "puma"

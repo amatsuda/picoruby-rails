@@ -1,4 +1,4 @@
 #!/usr/bin/env ruby
 # prails from this checkout: exe/prails, the gem's executable.
-#   cd path/to/app && /path/to/picoruby-on-rails/bin/prails server
+#   cd path/to/app && /path/to/picoruby-rails/bin/prails server
 exec File.expand_path("../exe/prails", __dir__), *ARGV

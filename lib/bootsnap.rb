@@ -2,8 +2,8 @@
 # for CRuby (RubyVM::InstructionSequence, a C extension); PicoRuby has
 # neither, and an app that sets it up boots the same without it.
 unless RUBY_ENGINE == "mruby"
-  require "picoruby_on_rails/pass_through"
-  PicoRubyOnRails.pass_through(__FILE__)
+  require "picoruby_rails/pass_through"
+  PicoRubyRails.pass_through(__FILE__)
   return
 end
 module Bootsnap

@@ -51,8 +51,8 @@ class PrailsTest < Minitest::Test
   end
 
   def test_doctor_exits_1_on_a_missing_feature
-    require "picoruby_on_rails/check"
-    n = PicoRubyOnRails::Check::FEATURES.size
+    require "picoruby_rails/check"
+    n = PicoRubyRails::Check::FEATURES.size
     Dir.mktmpdir do |dir|
       lines = (["echo 'Zlib                                      missing'"] + ["echo 'Set                                       ok'"] * (n - 1)).join("\n")
       fake = fake_picoruby(dir, lines)

@@ -2,14 +2,14 @@
 # runs. The app's bundle is set up with Bundler (its Gemfile rule: BUNDLE_GEMFILE,
 # else the nearest Gemfile above the current directory), a PicoRuby is found,
 # a bootstrap file is written, and PicoRuby is exec'd on it. The bootstrap
-# checks the PicoRuby (picoruby_on_rails/check), puts the lock's gems on the
+# checks the PicoRuby (picoruby_rails/check), puts the lock's gems on the
 # load path with picoruby-rubygems' Gem.setup, this gem's lib/ first, CRuby's
 # pure-Ruby stdlib last, loads the shims, then the target.
 require "rbconfig"
 require "tmpdir"
 require_relative "check"
 
-module PicoRubyOnRails
+module PicoRubyRails
   module Launcher
     class Error < StandardError; end
 
@@ -75,14 +75,14 @@ module PicoRubyOnRails
       begin
         gemfile = Bundler.default_gemfile.to_s
       rescue Bundler::GemfileNotFound
-        raise Error, "no Gemfile found: prails runs inside a Rails app whose Gemfile has picoruby-on-rails"
+        raise Error, "no Gemfile found: prails runs inside a Rails app whose Gemfile has picoruby-rails"
       end
       lock = Bundler.default_lockfile.to_s
       raise Error, "no #{lock}; run `bundle install` on CRuby first" unless File.file?(lock)
       # the lock's word, not Gem.loaded_specs: RubyGems' wrapper for an
       # installed prails activates this gem before Bundler runs
-      unless Bundler.locked_gems.specs.any? { |s| s.name == "picoruby-on-rails" }
-        raise Error, "picoruby-on-rails is not in #{gemfile}; add gem \"picoruby-on-rails\" and run `bundle install`"
+      unless Bundler.locked_gems.specs.any? { |s| s.name == "picoruby-rails" }
+        raise Error, "picoruby-rails is not in #{gemfile}; add gem \"picoruby-rails\" and run `bundle install`"
       end
       require "bundler/setup"
       [gemfile, lock]
@@ -93,8 +93,8 @@ module PicoRubyOnRails
       lib = LIB.inspect
       src = +""
       src << "$LOAD_PATH.unshift #{lib}\n"
-      src << "require \"picoruby_on_rails/check\"\n"
-      src << "PicoRubyOnRails::Check.stop_unless_adequate(#{picoruby.inspect})\n"
+      src << "require \"picoruby_rails/check\"\n"
+      src << "PicoRubyRails::Check.stop_unless_adequate(#{picoruby.inspect})\n"
       src << "require \"rubygems\"\n"
       src << "begin\n"
       src << "  Gem.setup(#{lock.inspect})\n"
@@ -106,9 +106,9 @@ module PicoRubyOnRails
       src << "$LOAD_PATH.unshift #{lib}\n"
       rubylibdir = RbConfig::CONFIG["rubylibdir"].inspect
       src << "$LOAD_PATH << #{rubylibdir} unless $LOAD_PATH.include?(#{rubylibdir})\n"
-      src << "require \"picoruby_on_rails\"\n"
+      src << "require \"picoruby_rails\"\n"
       if require_target
-        src << "PicoRubyOnRails.try { require #{target.inspect} }\n"
+        src << "PicoRubyRails.try { require #{target.inspect} }\n"
       else
         src << "$0 = #{target.inspect}\n"
         src << "load #{target.inspect}\n"
@@ -138,7 +138,7 @@ module PicoRubyOnRails
     end
 
     # `prails doctor`: the PicoRuby found, its version line, the Gemfile in
-    # force, and one line per feature Rails needs (picoruby_on_rails/check).
+    # force, and one line per feature Rails needs (picoruby_rails/check).
     # Returns the exit status: 1 when something is missing or wrong.
     def doctor(out = $stdout, env = ENV)
       gemfile, = setup_bundle
@@ -153,7 +153,7 @@ module PicoRubyOnRails
       railties = Gem.loaded_specs["railties"]
       out.puts "Gemfile:   #{gemfile} (railties #{railties ? railties.version : "not in the lock"})"
       return 1 unless status
-      probe = "$LOAD_PATH.unshift #{LIB.inspect}; require \"picoruby_on_rails/check\"; PicoRubyOnRails::Check.print_report"
+      probe = "$LOAD_PATH.unshift #{LIB.inspect}; require \"picoruby_rails/check\"; PicoRubyRails::Check.print_report"
       report = IO.popen([child_env(picoruby, gemfile, env), picoruby, "-e", probe], &:read).to_s
       lines = report.lines
       # the report, and nothing else: a binary that answers --version but is

@@ -3,7 +3,7 @@
 # Support and others take a different, Ractor-less path when the constant
 # is absent, and that path is the right one for PicoRuby. There is one
 # thread of execution, so make_shareable deep-freezes.
-module PicoRubyOnRails
+module PicoRubyRails
   class RactorStub
     class Error < StandardError; end
     class IsolationError < Error; end

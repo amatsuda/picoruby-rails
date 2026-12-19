@@ -4,9 +4,9 @@
 # prails does. Rails execs `Gem.ruby bin/rails`, and a generated app's
 # binstubs say `#!/usr/bin/env picoruby`; this directory is first on their
 # PATH. PICORUBY (the real binary) is in their environment already.
-require_relative "../lib/picoruby_on_rails/launcher"
+require_relative "../lib/picoruby_rails/launcher"
 
-PicoRubyOnRails::Launcher.main(ARGV) do
-  file = ARGV.shift or raise PicoRubyOnRails::Launcher::Error, "usage: picoruby FILE [args]"
-  PicoRubyOnRails::Launcher.run(file, ARGV)
+PicoRubyRails::Launcher.main(ARGV) do
+  file = ARGV.shift or raise PicoRubyRails::Launcher::Error, "usage: picoruby FILE [args]"
+  PicoRubyRails::Launcher.run(file, ARGV)
 end
