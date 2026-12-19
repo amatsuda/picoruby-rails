@@ -75,8 +75,7 @@ written, and PicoRuby is exec'd on it. The bootstrap puts the lock's gems on the
 with PicoRuby's own `Gem.setup` (picoruby-rubygems), reading them from CRuby's gem directories
 (`GEM_PATH`, from CRuby's `Gem.path`), where `bundle install` put them. A gem bumped in Rails'
 gemspecs or a rebuilt Ruby still means `bundle install` on CRuby, and the message names the gem
-it cannot find. The bundle is the whole of what `rails` depends on, so a generated app's
-default `application.rb` loads in full, Active Storage included.
+it cannot find.
 
 `Gem.ruby` is `libexec/picoruby`: PicoRuby with the shims and the bundle's load path. Rails
 execs it on the app's `bin/rails`, and that directory is first on the `PATH` of everything
