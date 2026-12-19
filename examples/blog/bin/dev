@@ -1,2 +1,0 @@
-#!/usr/bin/env picoruby
-exec "./bin/rails", "server", *ARGV

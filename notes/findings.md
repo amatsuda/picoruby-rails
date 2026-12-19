@@ -1883,3 +1883,10 @@ the way:
   and the `bundle` stand-in stays off PATH under
   `lib/picoruby_on_rails/exe/`. CRuby's `bindir` follows `libexec/` on
   that PATH so `ruby` and `bundle` are the CRuby that ran prails.
+
+## 2026-12-19: examples/blog removed
+
+The example app was `rails new blog --minimal --skip-bundle --skip-git`
+plus one scaffold, and nothing else: `prails new` writes the same app,
+and the gem route (README) is the test of it now. The entries above that
+name it describe runs against that app at the time.

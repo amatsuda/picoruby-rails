@@ -105,22 +105,24 @@ bin/por path/to/script.rb         # run a script
 bin/por bin/as-smoke.rb           # the smokes: bin/*-smoke.rb
 bin/compile-survey activesupport  # compile every .rb of a framework with mrbc
 bin/prails -v                     # prails: the rails command, run on PicoRuby
-(cd examples/blog && bundle install)                 # its bundle, once (the gem by path)
-(cd examples/blog && ../../bin/prails doctor)
-(cd examples/blog && ../../bin/prails db:prepare)   # its databases, once
-(cd examples/blog && ../../bin/prails s)            # serve the app: http://127.0.0.1:3000/posts
-(cd examples/blog && ../../bin/prails s -p 8080)    # on another port
-(cd examples/blog && POR_RAISE=1 ../../bin/prails s)  # exceptions to the server log, not the 500 page
-(cd examples/blog && ../../bin/prails g scaffold Comment body:text)
-bin/prails new myapp --skip-bundle --skip-git        # a new app, as CRuby's rails new writes it
+bin/prails new ../blog --minimal --skip-bundle --skip-git   # a new app, as CRuby's rails new writes it
 ```
 
-`examples/blog` is what `rails new blog --minimal --skip-bundle --skip-git` and `rails
-generate scaffold Post title:string body:text` write, run on PicoRuby through
-`bin/prails`, one commit per step, with `db/schema.rb` from `rails db:migrate`, and the gem
-in its Gemfile by path. `prails db:prepare` makes its databases (`storage/*.sqlite3`, ignored
-by git); then `prails s` in `examples/blog` serves its posts at http://127.0.0.1:3000/posts,
-and `prails test` runs the scaffold's tests.
+An app to run it against is one `prails new` away. In the new app, point its Gemfile at this
+checkout and at Rails (`gem "rails", path: "/path/to/rails"` in place of the version line, and
+`gem "picoruby-on-rails", path: "/path/to/picoruby-on-rails", require: false`), then:
+
+```console
+bundle install                                       # on CRuby
+/path/to/picoruby-on-rails/bin/prails doctor
+/path/to/picoruby-on-rails/bin/prails g scaffold Post title:string body:text
+/path/to/picoruby-on-rails/bin/prails db:prepare     # its databases
+/path/to/picoruby-on-rails/bin/prails test           # the scaffold's tests
+/path/to/picoruby-on-rails/bin/prails s              # http://127.0.0.1:3000/posts (-p PORT for another port)
+POR_RAISE=1 /path/to/picoruby-on-rails/bin/prails s  # exceptions to the server log, not the 500 page
+```
+
+or `bundle binstubs picoruby-on-rails` there and `bin/prails` as in Installing.
 
 The load path on PicoRuby is the lock's of the Gemfile Bundler finds: `prails` sets the bundle
 up on CRuby first (so a missing Gemfile, lock, or the gem itself each get a plain message),
@@ -178,7 +180,7 @@ extension is passed over by `Bundler.require` with a warning.
 - `lib/picoruby_on_rails/patches/` temporary workarounds inside third-party gems, each tied to
   a pending PicoRuby/mruby fix.
 - `test/` the CRuby-side tests (`bundle exec rake test`): the guard, the launcher, `prails
-  doctor`. The PicoRuby side is the smokes (`bin/*-smoke.rb` through `bin/por`) and
-  `examples/blog`.
+  doctor`. The PicoRuby side is the smokes (`bin/*-smoke.rb` through `bin/por`) and an app
+  from `prails new` run through `bin/prails`.
 - `bin/` development tools, not in the gem: `por`, `prails`, `picoruby`, `build-picoruby`,
   `compile-survey`, the smokes.
