@@ -1,4 +1,4 @@
-# CRuby only: what exe/prails, libexec/picoruby and bin/por do before PicoRuby
+# CRuby only: what exe/prails and libexec/picoruby do before PicoRuby
 # runs. The app's bundle is set up with Bundler (its Gemfile rule: BUNDLE_GEMFILE,
 # else the nearest Gemfile above the current directory), a PicoRuby is found,
 # a bootstrap file is written, and PicoRuby is exec'd on it. The bootstrap
@@ -88,7 +88,10 @@ module PicoRubyRails
     end
 
     # The Ruby PicoRuby runs: a file (`load`) or a `require` target.
-    def bootstrap(lock:, picoruby:, target:, require_target: false)
+    # The program is the file at `target`, as `picoruby FILE`, or the text of
+    # `code`, as `picoruby -e CODE`: exactly one of the two.
+    def bootstrap(lock:, picoruby:, target: nil, code: nil)
+      raise ArgumentError, "one of target: or code:" if target.nil? == code.nil?
       lib = LIB.inspect
       src = +""
       src << "$LOAD_PATH.unshift #{lib}\n"
@@ -106,8 +109,9 @@ module PicoRubyRails
       rubylibdir = RbConfig::CONFIG["rubylibdir"].inspect
       src << "$LOAD_PATH << #{rubylibdir} unless $LOAD_PATH.include?(#{rubylibdir})\n"
       src << "require \"picoruby_rails\"\n"
-      if require_target
-        src << "PicoRubyRails.try { require #{target.inspect} }\n"
+      if code
+        src << "$0 = \"-e\"\n"
+        src << code << "\n"
       else
         src << "$0 = #{target.inspect}\n"
         src << "load #{target.inspect}\n"
@@ -133,7 +137,7 @@ module PicoRubyRails
     # Rails itself then execs `Gem.ruby bin/rails`, libexec/picoruby here.
     def rails(args)
       setup_bundle
-      run(Gem.bin_path("railties", "rails"), args)
+      run(args, target: Gem.bin_path("railties", "rails"))
     end
 
     # `prails doctor`: the PicoRuby found, its version line, the Gemfile in
@@ -175,7 +179,7 @@ module PicoRubyRails
       ["did not answer --version (#{e.class})", false]
     end
 
-    def run(target, args, require_target: false)
+    def run(args, target: nil, code: nil)
       gemfile, lock = setup_bundle
       picoruby = find_picoruby
       unless picoruby
@@ -185,7 +189,7 @@ module PicoRubyRails
       # under Dir.tmpdir and left to the OS: exec ends this process before
       # anything here could remove it
       path = File.join(Dir.tmpdir, "por-#{Process.pid}-#{rand(1 << 32)}.rb")
-      File.write(path, bootstrap(lock: lock, picoruby: picoruby, target: File.file?(target) ? File.expand_path(target) : target, require_target: require_target))
+      File.write(path, bootstrap(lock: lock, picoruby: picoruby, target: target && File.expand_path(target), code: code))
       env = child_env(picoruby, gemfile)
       Bundler.with_original_env { exec(env, picoruby, path, *args) }
     end

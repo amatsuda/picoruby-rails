@@ -10,20 +10,6 @@ return unless RUBY_ENGINE == "mruby"
 
 module PicoRubyRails
   # VERSION: lib/picoruby_rails/version.rb
-
-  # Run a block and print a CRuby-style error report instead of PicoRuby's.
-  def self.try
-    yield
-    puts "LOADED"
-  rescue Exception => e
-    puts "ERR #{e.class}: #{e.message}"
-    bt = e.backtrace
-    i = 0
-    while bt && i < 8 && i < bt.size
-      puts "  from #{bt[i]}"
-      i += 1
-    end
-  end
 end
 
 # POR_TRACE=1 prints every require with a timestamp, to locate hangs.

@@ -1,6 +1,6 @@
 # What picoruby-rubygems leaves to a program that runs CRuby's gems: Gem
 # itself, Gem::Version, Gem::Requirement, Gem.setup and the rest come from
-# it (bin/por calls Gem.setup with the app's Gemfile.lock). Added here:
+# it (the launcher's bootstrap calls Gem.setup with the app's Gemfile.lock). Added here:
 # Gem.ruby and Gem.bin_path for what a generator shells out to, the
 # RubyGems directories Rails' backtrace cleaner filters, and a Kernel#gem
 # that also takes a library built into PicoRuby.
@@ -16,7 +16,7 @@ module Gem
 
   # The executable of a gem, to run with Gem.ruby. Bundler's is exe/bundle
   # here, a Ruby file that hands over to Bundler on CRuby: a bundle is
-  # installed by CRuby's RubyGems, and bin/por's Gem.setup reads it from
+  # installed by CRuby's RubyGems, and the bootstrap's Gem.setup reads it from
   # there. Any other is where CRuby's RubyGems has it, since the gems on
   # the load path are CRuby's. Gem::GemNotFoundException when it has none.
   def self.bin_path(name, exec_name = nil, *_requirements)
@@ -36,7 +36,7 @@ module Gem
     raise GemNotFoundException, "can't find gem #{name} (>= 0) with executable #{exec_name}"
   end
 
-  # CRuby's gem directory, which bin/por puts last in GEM_PATH; Rails'
+  # CRuby's gem directory, which the launcher puts last in GEM_PATH; Rails'
   # backtrace cleaner filters the lines under it
   def self.default_dir
     path.last || ""

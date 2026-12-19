@@ -9,13 +9,13 @@ end
 
 namespace :test do
   # The PicoRuby-side tests (test/picoruby/*.rb): each file runs on PicoRuby
-  # through bin/por, with the shims and the root Gemfile's bundle, and
+  # through libexec/picoruby, with the shims and the root Gemfile's bundle, and
   # prints one "ok"/"FAIL" line per probe.
-  desc "Run test/picoruby/*.rb on PicoRuby through bin/por"
+  desc "Run test/picoruby/*.rb on PicoRuby through libexec/picoruby"
   task :picoruby do
     failed = Dir["test/picoruby/*.rb"].sort.reject do |file|
       puts "== #{file}"
-      out = IO.popen(["bin/por", file], err: [:child, :out], &:read)
+      out = IO.popen(["libexec/picoruby", file], err: [:child, :out], &:read)
       puts out
       $?.success? && out.lines.none? { |l| l.start_with?("FAIL") }
     end

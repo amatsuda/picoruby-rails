@@ -73,6 +73,25 @@ class PrailsTest < Minitest::Test
     end
   end
 
+  def picoruby(*args, env: {})
+    Bundler.with_original_env do
+      Open3.capture3(env, "ruby", File.join(POR_ROOT, "libexec/picoruby"), *args, chdir: POR_ROOT)
+    end
+  end
+
+  # libexec/picoruby -e, like ruby -e: each -e is a line of the program
+  def test_picoruby_e_runs_code_on_picoruby
+    out, err, status = picoruby("-e", "puts RUBY_ENGINE", "-e", "p ARGV", "a", "b", env: { "PICORUBY" => PICORUBY })
+    assert_equal 0, status.exitstatus, err
+    assert_equal "mruby\n[\"a\", \"b\"]\n", out
+  end
+
+  def test_picoruby_without_a_file_or_code
+    _out, err, status = picoruby(env: { "PICORUBY" => PICORUBY })
+    assert_equal 1, status.exitstatus
+    assert_equal "prails: usage: picoruby FILE [args] | picoruby -e CODE [-e CODE ...] [args]\n", err
+  end
+
   def test_prails_runs_rails_version_on_picoruby
     out, err, status = prails("--version", env: { "PICORUBY" => PICORUBY })
     assert_equal 0, status.exitstatus, err

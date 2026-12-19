@@ -1,4 +1,4 @@
-# The bundle bin/por and bin/prails run with from this checkout (an app has
+# The bundle libexec/picoruby and bin/prails run with from this checkout (an app has
 # its own): the gem itself (railties and webrick come with it), Rails from
 # the checkout, whose gemspecs bring the rest, and propshaft, which
 # generated apps need.

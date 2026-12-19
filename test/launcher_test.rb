@@ -84,8 +84,13 @@ class LauncherTest < Minitest::Test
     assert_includes src, RbConfig::CONFIG["rubylibdir"].inspect
     assert_includes src, 'require "picoruby_rails"'
 
-    src = Launcher.bootstrap(lock: "/l", picoruby: "/p", target: "active_support", require_target: true)
-    assert_includes src, 'PicoRubyRails.try { require "active_support" }'
+    src = Launcher.bootstrap(lock: "/l", picoruby: "/p", code: "puts 1\nputs 2")
+    assert_includes src, "$0 = \"-e\"\nputs 1\nputs 2\n"
+    refute_includes src, "load "
+  end
+
+  def test_bootstrap_needs_a_target_or_code
+    assert_raises(ArgumentError) { Launcher.bootstrap(lock: "/l", picoruby: "/p") }
   end
 
   def test_child_env

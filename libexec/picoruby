@@ -1,12 +1,22 @@
 #!/usr/bin/env ruby
 # The `picoruby` of what prails starts, and what Gem.ruby names on PicoRuby:
-# runs a Ruby file on PicoRuby with the shims and the bundle's load path, as
-# prails does. Rails execs `Gem.ruby bin/rails`, and a generated app's
-# binstubs say `#!/usr/bin/env picoruby`; this directory is first on their
-# PATH. PICORUBY (the real binary) is in their environment already.
+# runs a Ruby file, or the code of -e options as `ruby -e` does, on PicoRuby
+# with the shims and the bundle's load path, as prails does. Rails execs
+# `Gem.ruby bin/rails`, and a generated app's binstubs say
+# `#!/usr/bin/env picoruby`; this directory is first on their PATH. PICORUBY
+# (the real binary) is in their environment already. From this checkout,
+# `libexec/picoruby -e 'require "active_support"'` loads a library under
+# PicoRuby with the root Gemfile's bundle.
 require_relative "../lib/picoruby_rails/launcher"
 
 PicoRubyRails::Launcher.main(ARGV) do
-  file = ARGV.shift or raise PicoRubyRails::Launcher::Error, "usage: picoruby FILE [args]"
-  PicoRubyRails::Launcher.run(file, ARGV)
+  code = []
+  code << ARGV.slice!(0, 2)[1] while "-e" == ARGV[0] && 1 < ARGV.size
+  if !code.empty?
+    PicoRubyRails::Launcher.run(ARGV, code: code.join("\n"))
+  elsif ARGV[0]
+    PicoRubyRails::Launcher.run(ARGV[1..], target: ARGV[0])
+  else
+    raise PicoRubyRails::Launcher::Error, "usage: picoruby FILE [args] | picoruby -e CODE [-e CODE ...] [args]"
+  end
 end

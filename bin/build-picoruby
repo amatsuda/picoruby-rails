@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build the PicoRuby picoruby-rails runs on (build_config.rb) into
-# build/, from a PicoRuby checkout; bin/por then uses build/bin/picoruby.
+# build/, from a PicoRuby checkout; the launcher then uses build/bin/picoruby.
 #   bin/build-picoruby            # rake -j8
 #   bin/build-picoruby clean      # any rake arguments
 set -eu

@@ -1,4 +1,4 @@
-# Bundler, mocked. bin/por puts Rails and its gems on $LOAD_PATH itself,
+# Bundler, mocked. The launcher puts Rails and its gems on $LOAD_PATH itself,
 # so there is nothing to resolve or install: Bundler.setup reads the
 # Gemfile and leaves the load path alone, and Bundler.require requires the
 # Gemfile's gems in the groups asked for, as Bundler does. A gem whose own

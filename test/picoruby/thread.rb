@@ -1,4 +1,4 @@
-# rake test:picoruby, or bin/por test/picoruby/thread.rb (bundle exec ruby test/picoruby/thread.rb for CRuby).
+# rake test:picoruby, or libexec/picoruby test/picoruby/thread.rb (bundle exec ruby test/picoruby/thread.rb for CRuby).
 # Threads, Mutex, ConditionVariable, Queue and Monitor, each probe printing
 # a value that CRuby's must match.
 require "monitor"

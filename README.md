@@ -69,8 +69,8 @@ hangs), `POR_RAISE=1` (exceptions to the server log, not the 500 page).
 ## Building PicoRuby for development
 
 From this checkout, `build_config.rb` loads PicoRuby's `build_config/default.rb` and builds it
-into `build/` here, leaving the PicoRuby checkout and its `build/host` alone; `bin/por` and
-`bin/prails` use `build/bin/picoruby` when it is there:
+into `build/` here, leaving the PicoRuby checkout and its `build/host` alone; `bin/prails` and
+`libexec/picoruby` use `build/bin/picoruby` when it is there:
 
 ```console
 bin/build-picoruby                # MRUBY_CONFIG=$PWD/build_config.rb rake -j8, in the PicoRuby checkout
@@ -97,9 +97,9 @@ compiles it in.
 ```console
 bundle install                    # the root Gemfile: this gem, Rails from $RAILS, propshaft
 bundle exec rake test             # the CRuby-side tests (test/*_test.rb)
-bundle exec rake test:picoruby    # the PicoRuby-side tests (test/picoruby/), each through bin/por
-bin/por active_support            # require a library under PicoRuby with the shims
-bin/por path/to/script.rb         # run a script
+bundle exec rake test:picoruby    # the PicoRuby-side tests (test/picoruby/), each through libexec/picoruby
+libexec/picoruby -e 'require "active_support"'   # a library under PicoRuby with the shims and this bundle
+libexec/picoruby path/to/script.rb                # a script
 bin/prails -v                     # prails: the rails command, run on PicoRuby
 bin/prails new ../blog --minimal --skip-bundle --skip-git   # a new app, as CRuby's rails new writes it
 ```
@@ -177,6 +177,6 @@ extension is passed over by `Bundler.require` with a warning.
   a pending PicoRuby/mruby fix.
 - `test/` the CRuby-side tests (`bundle exec rake test`): the guard, the launcher, `prails
   doctor`. `test/picoruby/` the PicoRuby-side ones (`rake test:picoruby`, each file through
-  `bin/por`): threads, the mocked Bundler, RubyGems, the puma stub. Beyond those, an app
+  `libexec/picoruby`): threads, the mocked Bundler, RubyGems, the puma stub. Beyond those, an app
   from `prails new` run through `bin/prails`.
-- `bin/` development tools, not in the gem: `por`, `prails`, `build-picoruby`.
+- `bin/` development tools, not in the gem: `prails`, `build-picoruby`.
