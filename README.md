@@ -7,9 +7,6 @@ every wall into one of three things:
 - a shim here, for CRuby stdlib and behavior PicoRuby reasonably omits,
 - a fix in Rails, when Rails relies on something it should not.
 
-`notes/findings.md` is the running log, classified that way. `notes/patches/` holds proposed
-patches for submodules that are not applied here.
-
 It is a gem: a Rails app bundles it and runs on PicoRuby with `prails`.
 
 ## Installing

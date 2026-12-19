@@ -2,7 +2,7 @@
 #
 # Each file under picoruby_rails/ fills in one CRuby core or stdlib feature
 # that PicoRuby lacks. Anything that turns out to be a genuine PicoRuby bug is
-# fixed in PicoRuby instead and the shim is removed; see notes/findings.md.
+# fixed in PicoRuby instead and the shim is removed.
 require "picoruby_rails/version"
 # On CRuby, where an app that bundles this gem can require it, nothing to do:
 # the shims are for PicoRuby.
@@ -48,7 +48,7 @@ require "picoruby_rails/try_convert"
 require "picoruby_rails/psych"
 
 # Library-specific workarounds, applied right after the library loads.
-# Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
+# Each one stands in for a pending PicoRuby/mruby fix.
 require "picoruby_rails/version"
 
 module PicoRubyRails

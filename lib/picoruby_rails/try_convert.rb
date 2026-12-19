@@ -2,7 +2,7 @@
 # on an argument type check never running Ruby code (doc/limitations.md),
 # so String.try_convert, Array.try_convert and Hash.try_convert, which
 # mruby has since d70c78312 (2026-11-28), check the type and call nothing,
-# and neither will be changed (notes/patches/0010).
+# and neither will be changed: an implicit conversion there will not be accepted upstream.
 #
 # Hash#merge, #merge! and #update with an argument that is no Hash but has
 # to_hash, which CRuby converts implicitly and mruby refuses (TypeError).
