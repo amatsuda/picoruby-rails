@@ -1,9 +1,11 @@
 source "https://rubygems.org"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
-gem "rails", "~> 8.2.0.alpha"
+gem "rails", path: ENV.fetch("RAILS", "/Users/a_matsuda/src/github.com/rails/rails")
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
+# Run this app on PicoRuby: `bundle exec prails ...` (../../bin/prails here)
+gem "picoruby-on-rails", path: "../..", require: false
 # Use sqlite3 as the database for Active Record
 gem "sqlite3", ">= 2.1"
 # Use the Puma web server [https://github.com/puma/puma]

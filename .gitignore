@@ -21,3 +21,5 @@ examples/blog/config/master.key
 
 # gem build
 *.gem
+# Bundler writes it for examples/blog; its remote: is one machine's Rails path too
+examples/blog/Gemfile.lock

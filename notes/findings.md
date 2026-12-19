@@ -1843,3 +1843,43 @@ picoruby/picoruby#679 (3f9601ef) added `mruby-stringio` and
 added the two itself; now it only loads default.rb. Needs PicoRuby
 3f9601ef or later; against an older checkout StringIO and File.stat
 are missing from the build.
+
+## 2026-12-19: picoruby-on-rails as a gem
+
+The repo is a gem now (`picoruby-on-rails.gemspec`): an app adds it to
+its Gemfile, `bundle install`s on CRuby, and `bundle exec prails` runs
+the app's rails command on an installed PicoRuby. What was learned on
+the way:
+
+- A version compare cannot tell an adequate PicoRuby from an old one:
+  master has reported 4.0.6 since 2026-09-29, the day 4.0.5 shipped,
+  and what Rails needs (mruby-stringio, mruby-io-stat in default.rb)
+  landed 2026-12-19. So `prails` probes the features themselves, on
+  PicoRuby, before anything else (`lib/picoruby_on_rails/check.rb`).
+  Homebrew's formula builds `build_config/default.rb`, so `brew install
+  --HEAD picoruby` is a PicoRuby prails runs on; the stable bottle is not.
+- The stand-ins under `lib/` (`puma.rb`, `psych.rb`, `bundler.rb`, ...)
+  are on CRuby's load path too once the app bundles the gem, and
+  Bundler's load-path order is not ours to pick. Each starts with a
+  `RUBY_ENGINE` guard that, on CRuby, `load`s the next file of the same
+  name on `$LOAD_PATH` (`pass_through.rb`). A one-line `return
+  PicoRubyOnRails.pass_through(__FILE__) unless ...` compiles on both
+  engines but CRuby warns "argument of top-level return is ignored";
+  the guard is a block with a bare `return`. No gem has a
+  `rackup/handler/puma.rb` on CRuby (puma 8 has `rack/handler/puma.rb`,
+  and rackup rescues the LoadError and tries that), so the guard's
+  LoadError there is the real-world behavior, verified identical with
+  and without the gem's `lib/` first.
+- The lock is the Gemfile's that Bundler finds (`BUNDLE_GEMFILE`, else
+  the nearest above the current directory); `bin/por`'s own rule (a
+  lock naming railties, else the repo's Gemfile) is gone, and
+  `examples/blog` has a bundle of its own (the gem by path; its lock is
+  ignored like the root one, for the same `remote:` reason).
+- The design review caught a loop: the launcher puts the gem's
+  `libexec/` first on the PATH of what PicoRuby starts, so that
+  `picoruby` (binstub shebangs, `Gem.ruby`'s basename) is the launcher
+  again; the launcher's own PATH search for `picoruby` would then find
+  itself. It skips its own `libexec/`, exports `PICORUBY` to children,
+  and the `bundle` stand-in stays off PATH under
+  `lib/picoruby_on_rails/exe/`. CRuby's `bindir` follows `libexec/` on
+  that PATH so `ruby` and `bundle` are the CRuby that ran prails.
