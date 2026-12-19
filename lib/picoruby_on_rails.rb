@@ -3,8 +3,10 @@
 # Each file under picoruby_on_rails/ fills in one CRuby core or stdlib feature
 # that PicoRuby lacks. Anything that turns out to be a genuine PicoRuby bug is
 # fixed in PicoRuby instead and the shim is removed; see notes/findings.md.
+require "picoruby_on_rails/version"
+
 module PicoRubyOnRails
-  VERSION = "0.0.1"
+  # VERSION: lib/picoruby_on_rails/version.rb
 
   # Run a block and print a CRuby-style error report instead of PicoRuby's.
   def self.try
@@ -44,6 +46,8 @@ require "picoruby_on_rails/psych"
 
 # Library-specific workarounds, applied right after the library loads.
 # Each one stands in for a pending PicoRuby/mruby fix named in notes/patches.
+require "picoruby_on_rails/version"
+
 module PicoRubyOnRails
   PATCHES = {
     # "gem/file" => "picoruby_on_rails/patches/name"
