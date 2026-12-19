@@ -1,4 +1,4 @@
-# PicoRuby on Rails
+# picoruby-rails
 
 A stress test for PicoRuby: load edge Ruby on Rails on the PicoRuby host binary, and turn
 every wall into one of three things:
