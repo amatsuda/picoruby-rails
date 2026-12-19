@@ -177,3 +177,11 @@ or `bundle binstubs picoruby-rails` there and `bin/prails` as in Installing.
 - `test/` the CRuby-side tests: the guard, the launcher, `prails doctor`. `test/picoruby/`
   the PicoRuby-side ones: threads, the mocked Bundler, RubyGems, the puma stub.
 - `bin/` development tools, not in the gem: `prails`, `build-picoruby`.
+
+## Contributing
+
+Pull requests are welcome on GitHub at https://github.com/amatsuda/picoruby-rails.
+
+## License
+
+MIT
