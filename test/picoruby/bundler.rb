@@ -1,4 +1,4 @@
-# Run with: bin/por bin/bundler-smoke.rb   (PicoRuby only: it drives the mocked Bundler)
+# rake test:picoruby, or bin/por test/picoruby/bundler.rb (PicoRuby only: it drives the mocked Bundler).
 # Bundler.require over Gemfiles written here: a gem whose load stops at a
 # native extension (puma) is passed over, as PicoRuby loads no C extension;
 # a gem whose load stops at a missing Ruby file is still an error; a gem

@@ -1,4 +1,4 @@
-# Run with: bin/por bin/puma-smoke.rb   (PicoRuby only: puma itself loads on CRuby)
+# rake test:picoruby, or bin/por test/picoruby/puma.rb (PicoRuby only: puma itself loads on CRuby).
 # A generated app's Gemfile has puma; on PicoRuby `require "puma"` is the
 # stub in lib/puma.rb, and the "puma" Rackup handler is this repo's server.
 require "bundler"
