@@ -6,10 +6,6 @@ scaffold ...` do what `bin/rails` does, with the app's own bundle. The gem bring
 libraries need on PicoRuby and PicoRuby does not have, and does nothing when the same app runs
 on CRuby.
 
-Whatever does not run there is treated as one of three things: a fix in PicoRuby (or its mruby
-fork / Prism compiler), a shim here for CRuby behavior PicoRuby reasonably omits, or a fix in
-Rails, when Rails relies on something it should not. A shim goes when its fix lands.
-
 ## Installing
 
 You need:
