@@ -22,5 +22,7 @@ Gem::Specification.new do |s|
   s.add_dependency "webrick"
 
   s.add_development_dependency "minitest"
+  # the real puma, for the test that the stand-in hands over to it on CRuby
+  s.add_development_dependency "puma"
   s.add_development_dependency "rake"
 end

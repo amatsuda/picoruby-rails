@@ -6,6 +6,8 @@
 # `rails server -u puma` and `rackup -s puma` all serve on PicoRuby. There
 # is no Puma::Server, Puma::Launcher or Puma::Configuration: config/puma.rb
 # is read by puma alone and is not read here.
+require "picoruby_on_rails/pass_through" unless RUBY_ENGINE == "mruby"
+return PicoRubyOnRails.pass_through(__FILE__) unless RUBY_ENGINE == "mruby"
 module Puma
   module Const
     PUMA_VERSION = VERSION = "0.0.0-por"

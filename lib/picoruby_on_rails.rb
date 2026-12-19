@@ -4,6 +4,9 @@
 # that PicoRuby lacks. Anything that turns out to be a genuine PicoRuby bug is
 # fixed in PicoRuby instead and the shim is removed; see notes/findings.md.
 require "picoruby_on_rails/version"
+# On CRuby, where an app that bundles this gem can require it, nothing to do:
+# the shims are for PicoRuby.
+return unless RUBY_ENGINE == "mruby"
 
 module PicoRubyOnRails
   # VERSION: lib/picoruby_on_rails/version.rb
