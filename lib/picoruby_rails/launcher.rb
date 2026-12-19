@@ -61,9 +61,9 @@ module PicoRubyRails
     end
 
     # build/bin/picoruby when this is the checkout, not an installed gem.
-    # POR_NO_CHECKOUT_PICORUBY hides it, for the tests of the PATH search.
+    # PICORUBY_RAILS_NO_CHECKOUT_PICORUBY hides it, for the tests of the PATH search.
     def checkout_picoruby
-      return nil if ENV["POR_NO_CHECKOUT_PICORUBY"]
+      return nil if ENV["PICORUBY_RAILS_NO_CHECKOUT_PICORUBY"]
       path = File.join(GEM_ROOT, "build/bin/picoruby")
       File.executable?(path) ? path : nil
     end
@@ -188,7 +188,7 @@ module PicoRubyRails
       end
       # under Dir.tmpdir and left to the OS: exec ends this process before
       # anything here could remove it
-      path = File.join(Dir.tmpdir, "por-#{Process.pid}-#{rand(1 << 32)}.rb")
+      path = File.join(Dir.tmpdir, "picoruby_rails-#{Process.pid}-#{rand(1 << 32)}.rb")
       File.write(path, bootstrap(lock: lock, picoruby: picoruby, target: target && File.expand_path(target), code: code))
       env = child_env(picoruby, gemfile)
       Bundler.with_original_env { exec(env, picoruby, path, *args) }

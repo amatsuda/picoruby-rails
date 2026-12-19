@@ -17,7 +17,7 @@ rescue Exception => e
   puts "FAIL #{name}: #{e.class}: #{e.message[0, 200]}"
 end
 
-DIR = Dir.mktmpdir("por-bundler-smoke")
+DIR = Dir.mktmpdir("picoruby_rails-bundler")
 def with_gemfile(text)
   path = File.join(DIR, "Gemfile")
   File.write(path, text)
@@ -28,29 +28,29 @@ end
 
 lib = File.join(DIR, "lib")
 Dir.mkdir(lib)
-Dir.mkdir(File.join(lib, "porfake"))
-File.write(File.join(lib, "porfake.rb"), "require \"porfake/no_such_file\"\n")
-File.write(File.join(lib, "porfake", "ext_only.rb"), "require \"porfake/ext_only_ext\"\n")
-File.write(File.join(lib, "porfake", "ext_only_ext.bundle"), "")
-File.write(File.join(lib, "porfake", "ext_only_ext.so"), "")
+Dir.mkdir(File.join(lib, "picoruby_rails_fake"))
+File.write(File.join(lib, "picoruby_rails_fake.rb"), "require \"picoruby_rails_fake/no_such_file\"\n")
+File.write(File.join(lib, "picoruby_rails_fake", "ext_only.rb"), "require \"picoruby_rails_fake/ext_only_ext\"\n")
+File.write(File.join(lib, "picoruby_rails_fake", "ext_only_ext.bundle"), "")
+File.write(File.join(lib, "picoruby_rails_fake", "ext_only_ext.so"), "")
 $LOAD_PATH.unshift(lib)
 
 probe("a gem whose load stops at its native extension is passed over", true) do
   with_gemfile("source 'https://rubygems.org'\ngem 'puma'\n") { Bundler.require; true }
 end
 probe("the extension-only gem here is passed over too", true) do
-  with_gemfile("gem 'porfake-ext_only', require: 'porfake/ext_only'\n") { Bundler.require; true }
+  with_gemfile("gem 'picoruby_rails_fake-ext_only', require: 'picoruby_rails_fake/ext_only'\n") { Bundler.require; true }
 end
 probe("a gem whose load stops at a missing Ruby file is an error", LoadError) do
-  with_gemfile("gem 'porfake'\n") do
+  with_gemfile("gem 'picoruby_rails_fake'\n") do
     begin
       Bundler.require
       :no_error
     rescue LoadError => e
-      e.message.end_with?("porfake/no_such_file") ? LoadError : e.message
+      e.message.end_with?("picoruby_rails_fake/no_such_file") ? LoadError : e.message
     end
   end
 end
 probe("a gem with no file of its name is passed over", true) do
-  with_gemfile("gem 'porfake-nothing-here'\n") { Bundler.require; true }
+  with_gemfile("gem 'picoruby_rails_fake-nothing-here'\n") { Bundler.require; true }
 end

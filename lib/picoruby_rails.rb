@@ -12,14 +12,14 @@ module PicoRubyRails
   # VERSION: lib/picoruby_rails/version.rb
 end
 
-# POR_TRACE=1 prints every require with a timestamp, to locate hangs.
-if ENV["POR_TRACE"]
+# PICORUBY_RAILS_TRACE=1 prints every require with a timestamp, to locate hangs.
+if ENV["PICORUBY_RAILS_TRACE"]
   module Kernel
-    alias __por_require require
+    alias __picoruby_rails_require require
     def require(name)
       t = Time.now.to_f
       $stderr.puts "require> #{name}"
-      r = __por_require(name)
+      r = __picoruby_rails_require(name)
       $stderr.puts "require< #{name} (#{((Time.now.to_f - t) * 1000).round}ms)"
       r
     end
@@ -46,21 +46,21 @@ module PicoRubyRails
   }
 end
 module Kernel
-  alias __por_require_before_patches require
+  alias __picoruby_rails_require_before_patches require
   def require(name)
-    Module.__por_require_enter(name) if Module.respond_to?(:__por_require_enter)
+    Module.__picoruby_rails_require_enter(name) if Module.respond_to?(:__picoruby_rails_require_enter)
     completed = false
     begin
-      r = __por_require_with_patches(name)
+      r = __picoruby_rails_require_with_patches(name)
       completed = true
       r
     ensure
-      Module.__por_require_leave(completed) if Module.respond_to?(:__por_require_leave)
+      Module.__picoruby_rails_require_leave(completed) if Module.respond_to?(:__picoruby_rails_require_leave)
     end
   end
 
-  def __por_require_with_patches(name)
-    r = __por_require_before_patches(name)
+  def __picoruby_rails_require_with_patches(name)
+    r = __picoruby_rails_require_before_patches(name)
     # A patch applies once, after the library is in, whether this require
     # loaded it or a built-in gem had it from the start (socket).
     # require_relative hands require an absolute path, so match by suffix.
@@ -69,7 +69,7 @@ module Kernel
     while i < keys.size
       key = keys[i]
       if name == key || name.end_with?("/#{key}") || name.end_with?("/#{key}.rb")
-        __por_require_before_patches(PicoRubyRails::PATCHES[key])
+        __picoruby_rails_require_before_patches(PicoRubyRails::PATCHES[key])
       end
       i += 1
     end

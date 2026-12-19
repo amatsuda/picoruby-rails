@@ -3,7 +3,7 @@ require "picoruby_rails/version"
 
 class VersionTest < Minitest::Test
   def spec
-    @spec ||= Gem::Specification.load(File.join(POR_ROOT, "picoruby-rails.gemspec"))
+    @spec ||= Gem::Specification.load(File.join(PICORUBY_RAILS_ROOT, "picoruby-rails.gemspec"))
   end
 
   def test_version_is_a_release_number

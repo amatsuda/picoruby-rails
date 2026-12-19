@@ -11,7 +11,7 @@ module Gem
   # these shims and the load path of the bundle. Rails runs the app's
   # bin/rails with it (app_loader, generators), and Bundler (bundle_helper).
   def self.ruby
-    @por_ruby ||= File.expand_path("../../libexec/picoruby", __dir__)
+    @picoruby_rails_ruby ||= File.expand_path("../../libexec/picoruby", __dir__)
   end
 
   # The executable of a gem, to run with Gem.ruby. Bundler's is exe/bundle
@@ -57,8 +57,8 @@ module Gem
 end
 
 module Kernel
-  alias __por_rubygems_gem gem
-  private :__por_rubygems_gem
+  alias __picoruby_rails_rubygems_gem gem
+  private :__picoruby_rails_rubygems_gem
 
   private
 
@@ -68,7 +68,7 @@ module Kernel
   # for "sqlite3"), told apart by requiring it, which the caller of gem is
   # about to do anyway
   def gem(name, *requirements)
-    __por_rubygems_gem(name, *requirements)
+    __picoruby_rails_rubygems_gem(name, *requirements)
   rescue Gem::LoadError => e
     raise e if Gem.loaded_specs.key?(name.to_s)   # there, at another version
     return true if Gem.__on_load_path?(name.to_s)

@@ -12,7 +12,7 @@ end
 require "pathname"
 
 module Bundler
-  VERSION = "0.0.0-por"
+  VERSION = "0.0.0-picoruby_rails"
 
   class GemfileNotFound < StandardError; end
 

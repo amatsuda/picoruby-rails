@@ -3,6 +3,6 @@
 # behavior on CRuby, and the launcher before it execs PicoRuby.
 require "minitest/autorun"
 
-POR_ROOT = File.expand_path("..", __dir__)
+PICORUBY_RAILS_ROOT = File.expand_path("..", __dir__)
 # the PicoRuby the end-to-end tests run: the checkout's build, or $PICORUBY
-PICORUBY = ENV["PICORUBY"] || File.join(POR_ROOT, "build/bin/picoruby")
+PICORUBY = ENV["PICORUBY"] || File.join(PICORUBY_RAILS_ROOT, "build/bin/picoruby")

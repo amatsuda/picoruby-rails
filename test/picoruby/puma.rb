@@ -31,7 +31,7 @@ probe("the PicoRuby handler serves with WEBrick", true) do
   defined?(Rackup::Handler::WEBrick) == "constant" && defined?(::WEBrick::HTTPServer) == "constant"
 end
 probe("Bundler.require with gem puma loads the stub", "constant") do
-  dir = Dir.mktmpdir("por-puma-smoke")
+  dir = Dir.mktmpdir("picoruby_rails-puma")
   File.write(File.join(dir, "Gemfile"), "source 'https://rubygems.org'\ngem 'puma', '>= 7.1'\n")
   ENV["BUNDLE_GEMFILE"] = File.join(dir, "Gemfile")
   Bundler.instance_variable_set(:@dependencies, nil)

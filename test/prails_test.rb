@@ -7,7 +7,7 @@ require "tmpdir"
 class PrailsTest < Minitest::Test
   def prails(*args, env: {})
     Bundler.with_original_env do
-      Open3.capture3(env, "ruby", File.join(POR_ROOT, "exe/prails"), *args, chdir: POR_ROOT)
+      Open3.capture3(env, "ruby", File.join(PICORUBY_RAILS_ROOT, "exe/prails"), *args, chdir: PICORUBY_RAILS_ROOT)
     end
   end
 
@@ -16,7 +16,7 @@ class PrailsTest < Minitest::Test
     assert_equal 0, status.exitstatus, err
     assert_includes out, "picoruby:  #{PICORUBY}\n"
     assert_match(/^\s+picoruby \d+\.\d+\.\d+ \(/, out)
-    assert_includes out, "Gemfile:   #{POR_ROOT}/Gemfile (railties "
+    assert_includes out, "Gemfile:   #{PICORUBY_RAILS_ROOT}/Gemfile (railties "
     assert_equal 11, out.lines.count { |l| l.end_with?("ok\n") }
     assert_equal 0, out.lines.count { |l| l.end_with?("missing\n") }
   end
@@ -67,7 +67,7 @@ class PrailsTest < Minitest::Test
     Dir.mktmpdir do |dir|
       # PATH keeps CRuby's bindir so `ruby` and `bundle` still resolve
       path = "#{dir}:#{RbConfig::CONFIG["bindir"]}:/usr/bin:/bin"
-      _out, err, status = prails("doctor", env: { "PICORUBY" => nil, "PATH" => path, "POR_NO_CHECKOUT_PICORUBY" => "1" })
+      _out, err, status = prails("doctor", env: { "PICORUBY" => nil, "PATH" => path, "PICORUBY_RAILS_NO_CHECKOUT_PICORUBY" => "1" })
       assert_equal 1, status.exitstatus
       assert err.start_with?("prails: no picoruby on PATH"), err
     end
@@ -75,7 +75,7 @@ class PrailsTest < Minitest::Test
 
   def picoruby(*args, env: {})
     Bundler.with_original_env do
-      Open3.capture3(env, "ruby", File.join(POR_ROOT, "libexec/picoruby"), *args, chdir: POR_ROOT)
+      Open3.capture3(env, "ruby", File.join(PICORUBY_RAILS_ROOT, "libexec/picoruby"), *args, chdir: PICORUBY_RAILS_ROOT)
     end
   end
 

@@ -108,7 +108,7 @@ class LauncherTest < Minitest::Test
   def setup_bundle_in(dir, before: "")
     code = "#{before}; require \"picoruby_rails/launcher\"; PicoRubyRails::Launcher.main([]) { PicoRubyRails::Launcher.setup_bundle; puts \"ok\" }"
     Bundler.with_unbundled_env do
-      Open3.capture3("ruby", "-I", File.join(POR_ROOT, "lib"), "-e", code, chdir: dir)
+      Open3.capture3("ruby", "-I", File.join(PICORUBY_RAILS_ROOT, "lib"), "-e", code, chdir: dir)
     end
   end
 
@@ -126,7 +126,7 @@ class LauncherTest < Minitest::Test
   def test_setup_bundle_rejects_a_pre_activated_gem_the_lock_lacks
     Dir.mktmpdir do |dir|
       lock_rake_only(dir)
-      gemspec = File.join(POR_ROOT, "picoruby-rails.gemspec")
+      gemspec = File.join(PICORUBY_RAILS_ROOT, "picoruby-rails.gemspec")
       before = "Gem.loaded_specs[\"picoruby-rails\"] = Gem::Specification.load(#{gemspec.inspect})"
       _out, err, status = setup_bundle_in(dir, before: before)
       assert_equal 1, status.exitstatus

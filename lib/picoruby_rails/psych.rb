@@ -5,4 +5,4 @@
 # VERSION is no psych's: it keeps Active Record's YAML column coder off
 # what psych 5.1 added.
 Psych = YAML unless Object.const_defined?(:Psych)
-YAML::VERSION = "0.0.0-por" unless YAML.const_defined?(:VERSION)
+YAML::VERSION = "0.0.0-picoruby_rails" unless YAML.const_defined?(:VERSION)

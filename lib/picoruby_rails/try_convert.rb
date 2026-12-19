@@ -9,11 +9,11 @@
 # rack-session merges ActionDispatch's Session::Options into the cookie.
 class Hash
   unless ({}.merge(Class.new { def to_hash = {} }.new) rescue false)
-    alias __por_merge merge
-    alias __por_merge_bang merge!
-    alias __por_update update
+    alias __picoruby_rails_merge merge
+    alias __picoruby_rails_merge_bang merge!
+    alias __picoruby_rails_update update
 
-    def self.__por_hashes(others)
+    def self.__picoruby_rails_hashes(others)
       i = 0
       n = others.size
       while i < n
@@ -25,15 +25,15 @@ class Hash
     end
 
     def merge(*others, &block)
-      __por_merge(*Hash.__por_hashes(others), &block)
+      __picoruby_rails_merge(*Hash.__picoruby_rails_hashes(others), &block)
     end
 
     def merge!(*others, &block)
-      __por_merge_bang(*Hash.__por_hashes(others), &block)
+      __picoruby_rails_merge_bang(*Hash.__picoruby_rails_hashes(others), &block)
     end
 
     def update(*others, &block)
-      __por_update(*Hash.__por_hashes(others), &block)
+      __picoruby_rails_update(*Hash.__picoruby_rails_hashes(others), &block)
     end
   end
 end

@@ -37,7 +37,7 @@ end
 probe("bin_path of another gem's executable", "rake") { File.basename(Gem.bin_path("rake", "rake")) }
 probe("bin_path of a gem that is not installed", Gem::GemNotFoundException) do
   begin
-    Gem.bin_path("no_such_gem_por", "x")
+    Gem.bin_path("no_such_gem_picoruby_rails", "x")
   rescue Gem::GemNotFoundException => e
     e.class
   end

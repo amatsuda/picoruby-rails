@@ -63,8 +63,8 @@ StringIO (mruby-stringio)                 ok
 
 Environment: `PICORUBY` (the binary), `BUNDLE_GEMFILE` (Bundler's rule: else the nearest
 `Gemfile` above the current directory), `PICORUBY_HEAP_SIZE` (default 1048576: Rails needs far
-more than the 6.25 MB the host tool builds in), `POR_TRACE=1` (print every require, to locate
-hangs), `POR_RAISE=1` (exceptions to the server log, not the 500 page).
+more than the 6.25 MB the host tool builds in), `PICORUBY_RAILS_TRACE=1` (print every require, to locate
+hangs), `PICORUBY_RAILS_RAISE=1` (exceptions to the server log, not the 500 page).
 
 ## Building PicoRuby for development
 
@@ -115,7 +115,7 @@ bundle install                                       # on CRuby
 /path/to/picoruby-rails/bin/prails db:prepare     # its databases
 /path/to/picoruby-rails/bin/prails test           # the scaffold's tests
 /path/to/picoruby-rails/bin/prails s              # http://127.0.0.1:3000/posts (-p PORT for another port)
-POR_RAISE=1 /path/to/picoruby-rails/bin/prails s  # exceptions to the server log, not the 500 page
+PICORUBY_RAILS_RAISE=1 /path/to/picoruby-rails/bin/prails s  # exceptions to the server log, not the 500 page
 ```
 
 or `bundle binstubs picoruby-rails` there and `bin/prails` as in Installing.
@@ -137,7 +137,7 @@ comes next on that `PATH`, so `ruby` and `bundle` are the CRuby that ran `prails
 WEBrick, a dependency of this gem, which runs on PicoRuby as it is (picoruby-socket's sockets
 are IOs, and mruby-task-thread has the threads and groups it wants). The `picoruby` Rackup
 handler (`lib/rackup/handler/picoruby.rb`) is rackup's WEBrick one with the defaults of `rails
-server` and `POR_RAISE`, and the `puma` handler is the same, so `rails server` needs no `-u`. The
+server` and `PICORUBY_RAILS_RAISE`, and the `puma` handler is the same, so `rails server` needs no `-u`. The
 data lasts as long as the server.
 
 `prails new APP --dev` generates an app on PicoRuby. Rails shells out for the bundle with

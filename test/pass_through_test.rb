@@ -7,7 +7,7 @@ require "open3"
 # requires are fresh.
 class PassThroughTest < Minitest::Test
   def cruby(code)
-    out, err, status = Open3.capture3("ruby", "-I", File.join(POR_ROOT, "lib"), "-e", code)
+    out, err, status = Open3.capture3("ruby", "-I", File.join(PICORUBY_RAILS_ROOT, "lib"), "-e", code)
     [out, err, status]
   end
 
@@ -15,7 +15,7 @@ class PassThroughTest < Minitest::Test
     out, err, status = cruby('require "puma"; print Puma::Const::PUMA_VERSION')
     assert status.success?, err
     assert_equal Gem.loaded_specs["puma"].version.to_s, out
-    refute_equal "0.0.0-por", out
+    refute_equal "0.0.0-picoruby_rails", out
   end
 
   def test_psych_on_cruby_is_the_real_psych
@@ -44,7 +44,7 @@ class PassThroughTest < Minitest::Test
   # real puma.rb must count as required, or it runs twice (CRuby's
   # `rails server` path) and redefines its constants
   def test_the_real_file_runs_once_on_cruby
-    out, err, status = Open3.capture3("ruby", "-w", "-I", File.join(POR_ROOT, "lib"), "-e",
+    out, err, status = Open3.capture3("ruby", "-w", "-I", File.join(PICORUBY_RAILS_ROOT, "lib"), "-e",
       'require "puma"; require "rack/handler/puma"; print $LOADED_FEATURES.count { |f| f.end_with?("/lib/puma.rb") }')
     assert status.success?, err
     refute_match(/already initialized constant/, err)
@@ -54,8 +54,8 @@ class PassThroughTest < Minitest::Test
   def test_pass_through_without_a_real_file_raises
     require "picoruby_rails/pass_through"
     e = assert_raises(LoadError) do
-      PicoRubyRails.pass_through(File.join(POR_ROOT, "lib/no_such_por_stand_in.rb"))
+      PicoRubyRails.pass_through(File.join(PICORUBY_RAILS_ROOT, "lib/no_such_picoruby_rails_stand_in.rb"))
     end
-    assert_equal "cannot load such file -- no_such_por_stand_in (picoruby-rails has only its PicoRuby stand-in)", e.message
+    assert_equal "cannot load such file -- no_such_picoruby_rails_stand_in (picoruby-rails has only its PicoRuby stand-in)", e.message
   end
 end

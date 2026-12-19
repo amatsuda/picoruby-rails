@@ -20,8 +20,8 @@ unless Encoding.const_defined?(:UNICODE_VERSION)
   end
   Encoding.const_set(:UNICODE_VERSION, (version || "17.0.0").freeze)
 end
-unless Encoding.respond_to?(:__por_names)
-  def Encoding.__por_names
+unless Encoding.respond_to?(:__picoruby_rails_names)
+  def Encoding.__picoruby_rails_names
     {
       GB18030: "GB18030", ISO_8859_1: "ISO-8859-1", Windows_1252: "Windows-1252",
       Shift_JIS: "Shift_JIS", EUC_JP: "EUC-JP", UTF_16: "UTF-16", UTF_16BE: "UTF-16BE",
@@ -36,7 +36,7 @@ unless Encoding.respond_to?(:__por_names)
   # any other constant-looking name is taken as an encoding name too
   # (UCS_4BE -> "UCS-4BE"); a String is all an encoding is on mruby
   def Encoding.const_missing(name)
-    value = __por_names[name]
+    value = __picoruby_rails_names[name]
     value = name.to_s.tr("_", "-") if value.nil? && name.to_s =~ /\A[A-Z][A-Z0-9_]*\z/
     raise NameError, "uninitialized constant Encoding::#{name}" unless value
     const_set(name, value.freeze)
@@ -46,11 +46,11 @@ unless Encoding.respond_to?(:__por_names)
   # parser takes the set at load, to refuse a charset it does not know)
   def Encoding.name_list
     names = ["ASCII-8BIT", "BINARY", "UTF-8", "US-ASCII", "ASCII"]
-    por = __por_names.values
+    ours = __picoruby_rails_names.values
     i = 0
-    n = por.size
+    n = ours.size
     while i < n
-      names << por[i] unless names.include?(por[i])
+      names << ours[i] unless names.include?(ours[i])
       i += 1
     end
     names

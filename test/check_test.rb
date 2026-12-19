@@ -13,17 +13,17 @@ class CheckTest < Minitest::Test
   end
 
   def test_missing_names_the_label_of_a_feature_that_fails_to_load
-    assert_equal ["Nothing"], Check.missing([["Nothing", "no_such_por_feature"]])
+    assert_equal ["Nothing"], Check.missing([["Nothing", "no_such_picoruby_rails_feature"]])
   end
 
   def test_report_pairs_labels_with_status
     assert_equal [["Set", "ok"], ["Nothing", "missing"]],
-      Check.report([["Set", "set"], ["Nothing", "no_such_por_feature"]])
+      Check.report([["Set", "set"], ["Nothing", "no_such_picoruby_rails_feature"]])
   end
 
   def test_print_report_lines
     out = StringIO.new
-    Check.print_report([["Set", "set"], ["Nothing", "no_such_por_feature"]], out)
+    Check.print_report([["Set", "set"], ["Nothing", "no_such_picoruby_rails_feature"]], out)
     assert_equal "Set" + " " * 39 + "ok\n" + "Nothing" + " " * 35 + "missing\n", out.string
   end
 
@@ -32,8 +32,8 @@ class CheckTest < Minitest::Test
   end
 
   def test_stop_unless_adequate_message
-    code = 'require "picoruby_rails/check"; PicoRubyRails::Check.stop_unless_adequate("/x/picoruby", [["Nothing", "no_such_por_feature"], ["Nor this", "no_such_por_feature_2"]])'
-    _out, err, status = Open3.capture3("ruby", "-I", File.join(POR_ROOT, "lib"), "-e", code)
+    code = 'require "picoruby_rails/check"; PicoRubyRails::Check.stop_unless_adequate("/x/picoruby", [["Nothing", "no_such_picoruby_rails_feature"], ["Nor this", "no_such_picoruby_rails_feature_2"]])'
+    _out, err, status = Open3.capture3("ruby", "-I", File.join(PICORUBY_RAILS_ROOT, "lib"), "-e", code)
     assert_equal 1, status.exitstatus
     expected = <<~MSG
       prails: this PicoRuby lacks what Rails needs: Nothing, Nor this
