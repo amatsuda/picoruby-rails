@@ -1,4 +1,0 @@
-#!/usr/bin/env ruby
-# `picoruby` for what a program under bin/por starts (libexec/picoruby is
-# the one on their PATH; this is the same for a shell in this checkout).
-exec File.expand_path("../libexec/picoruby", __dir__), *ARGV

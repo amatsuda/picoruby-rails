@@ -1,4 +1,4 @@
-# Run with: bin/por bin/thread-smoke.rb   (bin/cruby bin/thread-smoke.rb for CRuby)
+# Run with: bin/por bin/thread-smoke.rb   (bundle exec ruby bin/thread-smoke.rb for CRuby)
 # Threads, Mutex, ConditionVariable, Queue and Monitor, each probe printing
 # a value that CRuby's must match.
 require "monitor"

@@ -45,17 +45,17 @@ class LauncherTest < Minitest::Test
     end
   end
 
-  # bin/picoruby and libexec/picoruby of this checkout are the launcher
-  # itself: a PATH with bin/ on it, or PICORUBY naming them, must not loop
-  def test_find_picoruby_skips_the_gems_own_bin
+  # libexec/picoruby of this checkout is the launcher itself: a PATH with
+  # libexec/ on it, or PICORUBY naming it, must not loop
+  def test_find_picoruby_skips_the_gems_own_libexec
     Dir.mktmpdir do |dir|
       file = File.join(dir, "picoruby")
       File.write(file, "#!/bin/sh\n")
       File.chmod(0o755, file)
       with_checkout_picoruby(nil) do
-        assert_equal file, Launcher.find_picoruby({ "PATH" => "#{Launcher::GEM_ROOT}/bin:#{dir}" })
+        assert_equal file, Launcher.find_picoruby({ "PATH" => "#{Launcher::GEM_ROOT}/libexec:#{dir}" })
       end
-      own = File.join(Launcher::GEM_ROOT, "bin/picoruby")
+      own = File.join(Launcher::GEM_ROOT, "libexec/picoruby")
       e = assert_raises(Launcher::Error) { Launcher.find_picoruby({ "PICORUBY" => own, "PATH" => "" }) }
       assert_equal "PICORUBY=#{own} is this launcher, not PicoRuby", e.message
     end

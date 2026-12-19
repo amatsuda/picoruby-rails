@@ -2,7 +2,7 @@
 # bundle_command, `"#{Gem.ruby}" "#{bin_path}" install` in `rails new`,
 # runs under PicoRuby up to here.
 #
-# `bundle exec rails ...` runs Rails' own executable under bin/picoruby
+# `bundle exec rails ...` runs Rails' own executable under libexec/picoruby
 # with this bundle, which is what bin/por does for a Rails command:
 # `rails new --dev` (and --edge, --main) re-runs itself this way once the
 # Gemfile naming Rails is installed, and from there on the generator, and

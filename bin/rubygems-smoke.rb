@@ -1,4 +1,4 @@
-# Run with: bin/por bin/rubygems-smoke.rb   (bin/cruby bin/rubygems-smoke.rb for CRuby)
+# Run with: bin/por bin/rubygems-smoke.rb   (bundle exec ruby bin/rubygems-smoke.rb for CRuby)
 # What Rails' generators ask RubyGems for when they shell out: the current
 # Ruby (Gem.ruby) and a gem's executable (Gem.bin_path), and that the
 # pair runs Bundler: `rails new` runs `"#{Gem.ruby}" "#{Gem.bin_path("bundler", "bundle")}" install`.

@@ -100,7 +100,6 @@ bundle exec rake test             # the CRuby-side tests (test/)
 bin/por active_support            # require a library under PicoRuby with the shims
 bin/por path/to/script.rb         # run a script
 bin/por bin/as-smoke.rb           # the smokes: bin/*-smoke.rb
-bin/compile-survey activesupport  # compile every .rb of a framework with mrbc
 bin/prails -v                     # prails: the rails command, run on PicoRuby
 bin/prails new ../blog --minimal --skip-bundle --skip-git   # a new app, as CRuby's rails new writes it
 ```
@@ -179,5 +178,4 @@ extension is passed over by `Bundler.require` with a warning.
 - `test/` the CRuby-side tests (`bundle exec rake test`): the guard, the launcher, `prails
   doctor`. The PicoRuby side is the smokes (`bin/*-smoke.rb` through `bin/por`) and an app
   from `prails new` run through `bin/prails`.
-- `bin/` development tools, not in the gem: `por`, `prails`, `picoruby`, `build-picoruby`,
-  `compile-survey`, the smokes.
+- `bin/` development tools, not in the gem: `por`, `prails`, `build-picoruby`, the smokes.

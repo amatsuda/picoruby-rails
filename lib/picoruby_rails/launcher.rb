@@ -55,10 +55,9 @@ module PicoRubyRails
       nil
     end
 
-    # libexec/picoruby, or the checkout's bin/picoruby: this launcher again,
-    # which would exec itself forever
+    # libexec/picoruby: this launcher again, which would exec itself forever
     def launcher?(path)
-      File.expand_path(path).start_with?("#{LIBEXEC}/", "#{File.join(GEM_ROOT, "bin")}/")
+      File.expand_path(path).start_with?("#{LIBEXEC}/")
     end
 
     # build/bin/picoruby when this is the checkout, not an installed gem.
