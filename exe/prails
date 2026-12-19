@@ -1,1 +1,16 @@
 #!/usr/bin/env ruby
+# prails: the rails command of the app's bundle, run on PicoRuby.
+#   bundle exec prails server         # or bin/prails, after `bundle binstubs picoruby-on-rails`
+#   bundle exec prails doctor         # the PicoRuby found, and what Rails needs of it
+# Inside an app (or any directory under one) Rails runs the app's bin/rails
+# on PicoRuby; elsewhere, Rails' own commands (new, help, -v). PICORUBY names
+# the binary; else the first `picoruby` on PATH.
+require_relative "../lib/picoruby_on_rails/launcher"
+
+PicoRubyOnRails::Launcher.main(ARGV) do
+  if ARGV == ["doctor"]
+    exit PicoRubyOnRails::Launcher.doctor
+  else
+    PicoRubyOnRails::Launcher.rails(ARGV)
+  end
+end

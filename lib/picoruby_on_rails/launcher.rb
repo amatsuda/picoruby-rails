@@ -119,6 +119,44 @@ module PicoRubyOnRails
       }
     end
 
+    # `prails ARGS`: the bundle's rails command, on PicoRuby. Inside an app
+    # Rails itself then execs `Gem.ruby bin/rails`, libexec/picoruby here.
+    def rails(args)
+      setup_bundle
+      run(Gem.bin_path("railties", "rails"), args)
+    end
+
+    # `prails doctor`: the PicoRuby found, its version line, the Gemfile in
+    # force, and one line per feature Rails needs (picoruby_on_rails/check).
+    # Returns the exit status: 1 when something is missing or wrong.
+    def doctor(out = $stdout, env = ENV)
+      gemfile, = setup_bundle
+      picoruby = find_picoruby(env)
+      unless picoruby
+        $stderr.print INSTALL_HELP
+        return 1
+      end
+      out.puts "picoruby:  #{picoruby}"
+      version, status = version_line(picoruby)
+      out.puts "           #{version}"
+      railties = Gem.loaded_specs["railties"]
+      out.puts "Gemfile:   #{gemfile} (railties #{railties ? railties.version : "not in the lock"})"
+      return 1 unless status
+      probe = "$LOAD_PATH.unshift #{LIB.inspect}; require \"picoruby_on_rails/check\"; PicoRubyOnRails::Check.print_report"
+      report = IO.popen([child_env(picoruby, gemfile, env), picoruby, "-e", probe], &:read)
+      out.print report
+      report.lines.any? { |l| l.end_with?("missing\n") } ? 1 : 0
+    end
+
+    # `picoruby --version`'s first line, and whether it answered
+    def version_line(picoruby)
+      line = IO.popen([picoruby, "--version"], err: [:child, :out], &:read).to_s.lines.first.to_s.chomp
+      return [line, true] if $?.success? && !line.empty?
+      ["did not answer --version (exit #{$?.exitstatus})", false]
+    rescue SystemCallError => e
+      ["did not answer --version (#{e.class})", false]
+    end
+
     def run(target, args, require_target: false)
       gemfile, lock = setup_bundle
       picoruby = find_picoruby

@@ -1,6 +1,4 @@
-#!/bin/sh
-# prails: the rails command, as the rails gem installs it, under PicoRuby.
-# Inside an app (this directory or one above it with a bin/rails) it runs
-# the app's bin/rails; elsewhere, Rails' own commands (new, help, -v).
+#!/usr/bin/env ruby
+# prails from this checkout: exe/prails, the gem's executable.
 #   cd examples/blog && ../../bin/prails server
-exec "$(dirname "$0")/por" "${RAILS:-/Users/a_matsuda/src/github.com/rails/rails}/railties/exe/rails" "$@"
+exec File.expand_path("../exe/prails", __dir__), *ARGV
