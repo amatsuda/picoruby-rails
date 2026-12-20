@@ -25,6 +25,15 @@ class VersionTest < Minitest::Test
     assert spec.runtime_dependencies.any? { |d| d.name == "webrick" }
   end
 
+  # The stand-ins report a fake version. Rails compares some of them with
+  # Gem::Version (Psych::VERSION in Active Record's YAML column coder), which
+  # takes only letters, digits, dots and hyphens.
+  def test_fake_versions_parse_as_gem_versions
+    fakes = Dir[File.join(PICORUBY_RAILS_ROOT, "lib", "**", "*.rb")].flat_map { |f| File.read(f).scan(/"(0\.0\.0[^"]*)"/).flatten }
+    refute_empty fakes
+    fakes.uniq.each { |v| assert Gem::Version.correct?(v), "#{v.inspect} is not a Gem::Version" }
+  end
+
   def test_gemspec_files
     files = spec.files
     %w[lib/picoruby_rails.rb libexec/picoruby exe/prails lib/picoruby_rails/exe/bundle].each do |f|

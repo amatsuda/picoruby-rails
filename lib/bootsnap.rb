@@ -7,7 +7,7 @@ unless RUBY_ENGINE == "mruby"
   return
 end
 module Bootsnap
-  VERSION = "0.0.0-picoruby_rails"
+  VERSION = "0.0.0-picoruby-rails"
 
   def self.setup(**_opts); end
   def self.default_setup; end

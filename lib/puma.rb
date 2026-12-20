@@ -13,7 +13,7 @@ unless RUBY_ENGINE == "mruby"
 end
 module Puma
   module Const
-    PUMA_VERSION = VERSION = "0.0.0-picoruby_rails"
+    PUMA_VERSION = VERSION = "0.0.0-picoruby-rails"
     CODE_NAME = "PicoRuby on Rails"
     PUMA_SERVER_STRING = ["puma", PUMA_VERSION, CODE_NAME].join(" ")
   end

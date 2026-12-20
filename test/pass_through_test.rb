@@ -15,7 +15,7 @@ class PassThroughTest < Minitest::Test
     out, err, status = cruby('require "puma"; print Puma::Const::PUMA_VERSION')
     assert status.success?, err
     assert_equal Gem.loaded_specs["puma"].version.to_s, out
-    refute_equal "0.0.0-picoruby_rails", out
+    refute_equal "0.0.0-picoruby-rails", out
   end
 
   def test_psych_on_cruby_is_the_real_psych
