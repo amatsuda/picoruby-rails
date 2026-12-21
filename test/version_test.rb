@@ -15,7 +15,8 @@ class VersionTest < Minitest::Test
     assert_equal PicoRubyRails::VERSION, spec.version.to_s
     assert_equal ["prails"], spec.executables
     assert_equal "exe", spec.bindir
-    assert spec.required_ruby_version.satisfied_by?(Gem::Version.new("3.2.0"))
+    assert spec.required_ruby_version.satisfied_by?(Gem::Version.new("4.0.0"))
+    refute spec.required_ruby_version.satisfied_by?(Gem::Version.new("3.4.0"))
   end
 
   def test_gemspec_dependencies
