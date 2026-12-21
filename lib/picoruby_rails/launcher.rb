@@ -34,9 +34,9 @@ module PicoRubyRails
       exit 1
     end
 
-    # $PICORUBY, else the checkout's own build (bin/build-picoruby), else the
-    # first `picoruby` on PATH. This gem's libexec/ is on the PATH of every
-    # process prails starts, so it is skipped: its picoruby is this launcher.
+    # $PICORUBY, else the first `picoruby` on PATH. This gem's libexec/ is on
+    # the PATH of every process prails starts, so it is skipped: its picoruby
+    # is this launcher.
     def find_picoruby(env = ENV)
       named = env["PICORUBY"]
       if named && !named.empty?
@@ -44,8 +44,6 @@ module PicoRubyRails
         raise Error, "PICORUBY=#{named} is this launcher, not PicoRuby" if launcher?(named)
         return named
       end
-      checkout = checkout_picoruby
-      return checkout if checkout
       (env["PATH"] || "").split(File::PATH_SEPARATOR).each do |dir|
         next if dir.empty?
         candidate = File.join(dir, "picoruby")
@@ -58,14 +56,6 @@ module PicoRubyRails
     # libexec/picoruby: this launcher again, which would exec itself forever
     def launcher?(path)
       File.expand_path(path).start_with?("#{LIBEXEC}/")
-    end
-
-    # build/bin/picoruby when this is the checkout, not an installed gem.
-    # PICORUBY_RAILS_NO_CHECKOUT_PICORUBY hides it, for the tests of the PATH search.
-    def checkout_picoruby
-      return nil if ENV["PICORUBY_RAILS_NO_CHECKOUT_PICORUBY"]
-      path = File.join(GEM_ROOT, "build/bin/picoruby")
-      File.executable?(path) ? path : nil
     end
 
     # The app's Gemfile and lock, with the bundle set up in this process.

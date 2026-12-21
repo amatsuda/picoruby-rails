@@ -117,27 +117,12 @@ libexec/picoruby path/to/script.rb                # a script
 bin/prails new ../blog --minimal --skip-bundle --skip-git   # a new app, as CRuby's rails new writes it
 ```
 
-**A PicoRuby to develop against.** `build_config.rb` here loads PicoRuby's
-`build_config/default.rb` and builds it into `build/`, leaving the PicoRuby checkout's own
-`build/host` alone; `bin/prails` and `libexec/picoruby` use `build/bin/picoruby` when it is
-there, before anything on `PATH`:
-
-```console
-bin/build-picoruby                # MRUBY_CONFIG=$PWD/build_config.rb rake -j8, in the PicoRuby checkout
-bin/build-picoruby clean          # any rake arguments
-```
-
-`PICORUBY_ROOT` names the PicoRuby checkout, and has to be set.
-PicoRuby links OpenSSL; on macOS with Homebrew's
-`openssl@3`, which is off the compiler's default paths, the link fails with `ld: library 'ssl'
-not found` unless the build is told where it is. `bin/build-picoruby` sets the flags when
-`/opt/homebrew/opt/openssl@3` is there and `LDFLAGS` and `CFLAGS` are not; for any other
-layout, set them:
-
-```console
-export LDFLAGS=-L/path/to/openssl/lib
-export CFLAGS=-I/path/to/openssl/include
-```
+**A PicoRuby to develop against.** `bin/prails`, `libexec/picoruby` and the tests take
+`PICORUBY`, else the first `picoruby` on `PATH`, as the installed gem does (Installing). When
+building PicoRuby from a checkout on macOS with Homebrew's `openssl@3`, which is off the
+compiler's default paths, the link fails with `ld: library 'ssl' not found` unless
+`LDFLAGS=-L/opt/homebrew/opt/openssl@3/lib CFLAGS=-I/opt/homebrew/opt/openssl@3/include` say
+where it is.
 
 **An app to run.** In the app from `prails new` above, point the Gemfile at Rails and at this
 checkout (`gem "rails", path: "/path/to/rails"` in place of the version line, and `gem
@@ -177,7 +162,7 @@ or `bundle binstubs picoruby-rails` there and `bin/prails` as in Installing.
   a pending PicoRuby/mruby fix.
 - `test/` the CRuby-side tests: the guard, the launcher, `prails doctor`. `test/picoruby/`
   the PicoRuby-side ones: threads, the mocked Bundler, RubyGems, the puma stub.
-- `bin/` development tools, not in the gem: `prails`, `build-picoruby`.
+- `bin/prails` the executable from this checkout, not in the gem.
 
 ## Contributing
 

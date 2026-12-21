@@ -4,5 +4,6 @@
 require "minitest/autorun"
 
 PICORUBY_RAILS_ROOT = File.expand_path("..", __dir__)
-# the PicoRuby the end-to-end tests run: the checkout's build, or $PICORUBY
-PICORUBY = ENV["PICORUBY"] || File.join(PICORUBY_RAILS_ROOT, "build/bin/picoruby")
+# the PicoRuby the end-to-end tests run: $PICORUBY, else the first picoruby on PATH
+PICORUBY = ENV["PICORUBY"] || ENV["PATH"].to_s.split(File::PATH_SEPARATOR).map { |d| File.join(d, "picoruby") }.find { |f| File.file?(f) && File.executable?(f) } ||
+  abort("test: set PICORUBY to a PicoRuby host build, or put one on PATH")

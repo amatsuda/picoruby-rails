@@ -7,18 +7,6 @@ require "rbconfig"
 class LauncherTest < Minitest::Test
   Launcher = PicoRubyRails::Launcher
 
-  # Launcher.checkout_picoruby replaced for the block (the checkout's own
-  # build would win the search otherwise)
-  def with_checkout_picoruby(value)
-    singleton = Launcher.singleton_class
-    original = Launcher.method(:checkout_picoruby)
-    redefine = ->(body) { verbose, $VERBOSE = $VERBOSE, nil; singleton.send(:define_method, :checkout_picoruby, body); $VERBOSE = verbose }
-    redefine.call(-> { value })
-    yield
-  ensure
-    redefine.call(original)
-  end
-
   def test_find_picoruby_prefers_the_env
     assert_equal PICORUBY, Launcher.find_picoruby({ "PICORUBY" => PICORUBY, "PATH" => "" })
   end
@@ -39,9 +27,7 @@ class LauncherTest < Minitest::Test
       file = File.join(dir, "picoruby")
       File.write(file, "#!/bin/sh\n")
       File.chmod(0o755, file)
-      with_checkout_picoruby(nil) do
-        assert_equal file, Launcher.find_picoruby({ "PATH" => "#{Launcher::LIBEXEC}:#{dir}" })
-      end
+      assert_equal file, Launcher.find_picoruby({ "PATH" => "#{Launcher::LIBEXEC}:#{dir}" })
     end
   end
 
@@ -52,9 +38,7 @@ class LauncherTest < Minitest::Test
       file = File.join(dir, "picoruby")
       File.write(file, "#!/bin/sh\n")
       File.chmod(0o755, file)
-      with_checkout_picoruby(nil) do
-        assert_equal file, Launcher.find_picoruby({ "PATH" => "#{Launcher::GEM_ROOT}/libexec:#{dir}" })
-      end
+      assert_equal file, Launcher.find_picoruby({ "PATH" => "#{Launcher::GEM_ROOT}/libexec:#{dir}" })
       own = File.join(Launcher::GEM_ROOT, "libexec/picoruby")
       e = assert_raises(Launcher::Error) { Launcher.find_picoruby({ "PICORUBY" => own, "PATH" => "" }) }
       assert_equal "PICORUBY=#{own} is this launcher, not PicoRuby", e.message
@@ -63,9 +47,7 @@ class LauncherTest < Minitest::Test
 
   def test_find_picoruby_nil_when_none
     Dir.mktmpdir do |dir|
-      with_checkout_picoruby(nil) do
-        assert_nil Launcher.find_picoruby({ "PATH" => dir })
-      end
+      assert_nil Launcher.find_picoruby({ "PATH" => dir })
     end
   end
 

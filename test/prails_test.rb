@@ -11,7 +11,7 @@ class PrailsTest < Minitest::Test
     end
   end
 
-  def test_doctor_ok_on_the_checkout_picoruby
+  def test_doctor_ok
     out, err, status = prails("doctor", env: { "PICORUBY" => PICORUBY })
     assert_equal 0, status.exitstatus, err
     assert_includes out, "picoruby:  #{PICORUBY}\n"
@@ -67,7 +67,7 @@ class PrailsTest < Minitest::Test
     Dir.mktmpdir do |dir|
       # PATH keeps CRuby's bindir so `ruby` and `bundle` still resolve
       path = "#{dir}:#{RbConfig::CONFIG["bindir"]}:/usr/bin:/bin"
-      _out, err, status = prails("doctor", env: { "PICORUBY" => nil, "PATH" => path, "PICORUBY_RAILS_NO_CHECKOUT_PICORUBY" => "1" })
+      _out, err, status = prails("doctor", env: { "PICORUBY" => nil, "PATH" => path })
       assert_equal 1, status.exitstatus
       assert err.start_with?("prails: no picoruby on PATH"), err
     end
