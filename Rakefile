@@ -1,3 +1,6 @@
+require 'bundler'
+Bundler::GemHelper.install_tasks
+
 require "rake/testtask"
 
 # The CRuby-side tests (test/*_test.rb): the gem on CRuby, and the launcher

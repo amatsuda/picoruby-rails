@@ -4,8 +4,7 @@ Gem::Specification.new do |s|
   s.name = "picoruby-rails"
   s.version = PicoRubyRails::VERSION
   s.summary = "Run a Rails app on PicoRuby"
-  s.description = "prails runs a Rails app's rails command on an installed PicoRuby host build, " \
-                  "with the shims CRuby libraries need there; inert when the app runs on CRuby."
+  s.description = "prails runs a Rails app's rails command on an installed PicoRuby host build."
   s.authors = ["Akira Matsuda"]
   s.license = "MIT"
   s.homepage = "https://github.com/amatsuda/picoruby-rails"
