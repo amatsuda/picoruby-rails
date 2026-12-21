@@ -13,7 +13,9 @@ Gem::Specification.new do |s|
   s.require_paths = ["lib"]
   s.bindir = "exe"
   s.executables = ["prails"]
-  s.required_ruby_version = ">= 3.2"
+  # PicoRuby loads the standard library of the CRuby that ran prails: before
+  # 4.0, cgi/escape, which erb requires, is there as a C extension only
+  s.required_ruby_version = ">= 4.0"
 
   # the floor of what the shims are tested against: edge Rails
   s.add_dependency "railties", ">= 8.2.0.alpha"

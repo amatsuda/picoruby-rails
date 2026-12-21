@@ -12,7 +12,7 @@ You need:
 
 - a Rails app on edge Rails, 8.2.0.alpha or later: `gem "rails", github: "rails/rails",
   branch: "main"`, or a path to a checkout;
-- CRuby 3.2 or later with Bundler, as always: `bundle install` runs there, and the gems it
+- CRuby 4.0 or later with Bundler, as always: `bundle install` runs there, and the gems it
   installs are what PicoRuby loads;
 - a PicoRuby host build (`build_config/default.rb`) from master at or after 2026-12-19
   (picoruby/picoruby 3f9601ef), or the next release. Homebrew's formula builds that config:
