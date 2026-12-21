@@ -108,7 +108,7 @@ the real puma, nokogiri, psych and bootsnap as before.
 ## Development
 
 ```console
-bundle install                    # the root Gemfile: this gem, Rails from $RAILS, propshaft
+bundle install                    # the root Gemfile: this gem, Rails from $RAILS or GitHub's main, propshaft
 bundle exec rake                  # both suites
 bundle exec rake test             # the CRuby-side tests (test/*_test.rb)
 bundle exec rake test:picoruby    # the PicoRuby-side tests (test/picoruby/), each through libexec/picoruby
