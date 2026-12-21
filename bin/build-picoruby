@@ -5,7 +5,10 @@
 #   bin/build-picoruby clean      # any rake arguments
 set -eu
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-PICORUBY_ROOT=${PICORUBY_ROOT:-/Users/a_matsuda/src/github.com/picoruby/picoruby}
+if [ -z "${PICORUBY_ROOT:-}" ]; then
+  echo "bin/build-picoruby: set PICORUBY_ROOT to a checkout of picoruby/picoruby" >&2
+  exit 1
+fi
 cd "$PICORUBY_ROOT"
 if [ $# -eq 0 ]; then set -- -j8; fi
 # PicoRuby links OpenSSL; Homebrew's openssl@3 is off the compiler's default

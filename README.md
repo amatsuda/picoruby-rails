@@ -127,7 +127,8 @@ bin/build-picoruby                # MRUBY_CONFIG=$PWD/build_config.rb rake -j8, 
 bin/build-picoruby clean          # any rake arguments
 ```
 
-`PICORUBY_ROOT` names the PicoRuby checkout. PicoRuby links OpenSSL; on macOS with Homebrew's
+`PICORUBY_ROOT` names the PicoRuby checkout, and has to be set.
+PicoRuby links OpenSSL; on macOS with Homebrew's
 `openssl@3`, which is off the compiler's default paths, the link fails with `ld: library 'ssl'
 not found` unless the build is told where it is. `bin/build-picoruby` sets the flags when
 `/opt/homebrew/opt/openssl@3` is there and `LDFLAGS` and `CFLAGS` are not; for any other
