@@ -26,7 +26,6 @@ if ENV["PICORUBY_RAILS_TRACE"]
   end
 end
 
-require "picoruby_rails/module"
 require "picoruby_rails/encoding"
 require "picoruby_rails/unicode_normalize"
 require "picoruby_rails/rubygems"

@@ -1,15 +1,17 @@
-# What Rails needs from a PicoRuby, probed before anything else runs on it.
+# What Rails needs from a PicoRuby, checked before anything else runs on it.
 # The bootstrap prails writes calls stop_unless_adequate first; `prails
-# doctor` prints the report. A version compare cannot do this job: PicoRuby's
-# master has reported 4.0.6 since 2026-09-29, the day 4.0.5 shipped, and
-# what is needed here (mruby-stringio, mruby-io-stat in the host build)
-# landed on 2026-12-19. Runs on any PicoRuby, and on CRuby for the tests.
+# doctor` prints the report. PicoRuby 4.1.0 is the first release with all of
+# it; the features are probed as well, since a build of another config can
+# leave a gem out. Runs on any PicoRuby, and on CRuby for the tests.
 module PicoRubyRails
   module Check
     # [label, probe]: a String is required (PicoRuby's built-in gems load
     # on require, a missing one raises LoadError); a Symbol names a method
     # here for what has no require name of its own.
+    MINIMUM_VERSION = "4.1.0"
+
     FEATURES = [
+      ["PicoRuby #{MINIMUM_VERSION} or later", :version_ok?],
       ["rubygems (picoruby-rubygems, Gem.setup)", "rubygems"],
       ["StringIO (mruby-stringio)", "stringio"],
       ["File::Stat (mruby-io-stat)", :file_stat],
@@ -23,8 +25,7 @@ module PicoRubyRails
       ["Set", "set"],
     ]
 
-    INSTALL = "Install PicoRuby's host build from master after 2026-12-19, or the next release:\n" \
-              "  brew install --HEAD picoruby\n"
+    INSTALL = "Install PicoRuby #{MINIMUM_VERSION} or later, its host build (build_config/default.rb).\n"
 
     def self.ok?(probe)
       if probe.is_a?(Symbol)
@@ -36,6 +37,21 @@ module PicoRubyRails
       end
     rescue LoadError, NotImplementedError, NameError
       false
+    end
+
+    # Compares major, minor and patch as numbers; a suffix such as "-dev"
+    # on the patch is ignored.
+    def self.version_ok?(v = version)
+      have = v.to_s.split(".")
+      want = MINIMUM_VERSION.split(".")
+      i = 0
+      while i < 3
+        a = have[i].to_i
+        b = want[i].to_i
+        return b < a unless a == b
+        i += 1
+      end
+      true
     end
 
     def self.file_stat

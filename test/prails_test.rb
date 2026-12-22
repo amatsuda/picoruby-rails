@@ -17,7 +17,7 @@ class PrailsTest < Minitest::Test
     assert_includes out, "picoruby:  #{PICORUBY}\n"
     assert_match(/^\s+picoruby \d+\.\d+\.\d+ \(/, out)
     assert_includes out, "Gemfile:   #{PICORUBY_RAILS_ROOT}/Gemfile (railties "
-    assert_equal 11, out.lines.count { |l| l.end_with?("ok\n") }
+    assert_equal 12, out.lines.count { |l| l.end_with?("ok\n") }
     assert_equal 0, out.lines.count { |l| l.end_with?("missing\n") }
   end
 

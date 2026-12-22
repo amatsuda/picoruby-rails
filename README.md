@@ -14,15 +14,9 @@ You need:
   branch: "main"`, or a path to a checkout;
 - CRuby 4.0 or later with Bundler, as always: `bundle install` runs there, and the gems it
   installs are what PicoRuby loads;
-- a PicoRuby host build (`build_config/default.rb`) from master at or after 2026-12-19
-  (picoruby/picoruby 3f9601ef), or the next release. Homebrew's formula builds that config:
-
-  ```console
-  brew install --HEAD picoruby
-  ```
-
-  or, from a checkout of picoruby/picoruby, `MRUBY_CONFIG=build_config/default.rb rake`, then put
-  `build/host/bin` on `PATH` or set `PICORUBY`.
+- PicoRuby 4.1.0 or later, its host build (`build_config/default.rb`). From a checkout of
+  picoruby/picoruby, `MRUBY_CONFIG=build_config/default.rb rake`, then put `build/host/bin` on
+  `PATH` or set `PICORUBY`.
 
 ```ruby
 # Gemfile
@@ -43,16 +37,16 @@ installed `prails` would activate the gem and its railties dependency before Bun
 edge Rails from git or a path is no installed gem. Inside the app, or any directory under it,
 Rails then runs the app's own `bin/rails`, as on CRuby.
 
-`prails` runs the first `picoruby` on `PATH`, or the one `PICORUBY` names. The stable 4.0.5 lacks
-`mruby-stringio` and `mruby-io-stat`, and a version number cannot tell the builds apart: master
-has said 4.0.6 since the day 4.0.5 shipped. So `prails` probes the features themselves before
-every run and stops with a message naming what is missing; `prails doctor` prints the whole list:
+`prails` runs the first `picoruby` on `PATH`, or the one `PICORUBY` names. Before every run it
+checks the version and the features Rails needs, which a build of another config can leave out,
+and stops with a message naming what is missing; `prails doctor` prints the whole list:
 
 ```console
 $ bundle exec prails doctor
 picoruby:  /opt/homebrew/bin/picoruby
-           picoruby 4.0.6 (2026-12-19T08:02:28Z e8562cd4) RITE0400
+           picoruby 4.1.0 (2026-12-22T09:55:24Z d628b269) RITE0400
 Gemfile:   /path/to/app/Gemfile (railties 8.2.0.alpha)
+PicoRuby 4.1.0 or later                   ok
 rubygems (picoruby-rubygems, Gem.setup)   ok
 StringIO (mruby-stringio)                 ok
 ...
@@ -151,7 +145,7 @@ or `bundle binstubs picoruby-rails` there and `bin/prails` as in Installing.
 - `lib/picoruby_rails/*.rb` core shims: Encoding names, String#unicode_normalize, what
   picoruby-rubygems leaves to a program (`Gem.ruby`, `Gem.bin_path`, `Gem.default_dir`, and
   `Kernel#gem` taking PicoRuby's built-in libraries), Hash#merge conversion, Psych as a name
-  for YAML, Module#ruby2_keywords, a Ractor stand-in. Thread, Mutex, Queue, Monitor and
+  for YAML, a Ractor stand-in. Thread, Mutex, Queue, Monitor and
   ThreadGroup are mruby's own gems, and Thread.each_caller_location is mruby-kernel-ext's.
 - `lib/*.rb` stand-ins for gems PicoRuby cannot load or does not need: `bundler`,
   `rails-html-sanitizer`, and stubs such as `puma`, `bootsnap`, `nokogiri`, `prism`. Each starts

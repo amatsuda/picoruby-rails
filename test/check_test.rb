@@ -38,16 +38,30 @@ class CheckTest < Minitest::Test
     expected = <<~MSG
       prails: this PicoRuby lacks what Rails needs: Nothing, Nor this
         /x/picoruby: picoruby #{RUBY_ENGINE_VERSION}
-      Install PicoRuby's host build from master after 2026-12-19, or the next release:
-        brew install --HEAD picoruby
+      Install PicoRuby 4.1.0 or later, its host build (build_config/default.rb).
     MSG
     assert_equal expected, err
   end
 
+  def test_version_ok_from_the_minimum_on
+    assert Check.version_ok?("4.1.0")
+    assert Check.version_ok?("4.1.1")
+    assert Check.version_ok?("4.2.0")
+    assert Check.version_ok?("4.10.0")
+    assert Check.version_ok?("5.0.0")
+  end
+
+  def test_version_ok_refuses_older_releases
+    refute Check.version_ok?("4.0.5")
+    refute Check.version_ok?("4.0.6")
+    refute Check.version_ok?("3.4.2")
+  end
+
   def test_features_list
     labels = Check::FEATURES.map(&:first)
-    assert_equal 11, labels.size
-    assert_equal "rubygems (picoruby-rubygems, Gem.setup)", labels.first
+    assert_equal 12, labels.size
+    assert_equal "PicoRuby 4.1.0 or later", labels.first
+    assert_includes labels, "rubygems (picoruby-rubygems, Gem.setup)"
     assert_includes labels, "File::Stat (mruby-io-stat)"
   end
 end

@@ -19,9 +19,8 @@ module PicoRubyRails
 
     INSTALL_HELP = <<~MSG
       prails: no picoruby on PATH (set PICORUBY=/path/to/picoruby to name one).
-      Rails needs PicoRuby's host build from master after 2026-12-19, or the next release:
-        brew install --HEAD picoruby
-      or, from a checkout of picoruby/picoruby: MRUBY_CONFIG=build_config/default.rb rake
+      Rails needs PicoRuby 4.1.0 or later, its host build. From a checkout of
+      picoruby/picoruby: MRUBY_CONFIG=build_config/default.rb rake
     MSG
 
     module_function
